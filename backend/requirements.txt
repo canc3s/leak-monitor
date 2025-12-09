@@ -1,0 +1,15 @@
+fastapi
+uvicorn
+sqlalchemy
+pydantic
+pydantic-settings
+apscheduler
+pygithub
+requests
+python-multipart
+pyyaml
+toml
+tomli
+aiomysql
+cryptography
+PyMySQL

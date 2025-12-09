@@ -1,0 +1,66 @@
+from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select, func
+from app.db.session import get_db
+from app.models.finding import FindingModel
+
+router = APIRouter()
+
+from typing import Optional
+from sqlalchemy import or_
+
+@router.get("")
+async def get_findings(
+    skip: int = 0, 
+    limit: int = 5000, 
+    search: Optional[str] = None,
+    severity: Optional[str] = None,
+    source: Optional[str] = None,
+    rule_id: Optional[str] = None,
+    db: AsyncSession = Depends(get_db)
+):
+    query = select(FindingModel).order_by(FindingModel.timestamp.desc())
+    
+    if rule_id:
+        query = query.where(FindingModel.rule_id == rule_id)
+
+    if severity:
+        query = query.where(FindingModel.severity == severity)
+    
+    if source:
+        query = query.where(FindingModel.source == source)
+        
+    if search:
+        search_filter = or_(
+            FindingModel.description.ilike(f"%{search}%"),
+            FindingModel.rule_id.ilike(f"%{search}%"),
+            FindingModel.file_path.ilike(f"%{search}%"),
+            FindingModel.match_content.ilike(f"%{search}%")
+        )
+        query = query.where(search_filter)
+
+    # Total count for pagination (optional, but good for UI)
+    # For now, let's just return the paginated results
+    
+    query = query.offset(skip).limit(limit)
+    result = await db.execute(query)
+    findings = result.scalars().all()
+    
+    return [{
+        "rule_id": f.rule_id,
+        "description": f.description,
+        "severity": f.severity,
+        "match": f.match_content,
+        "file_path": f.file_path,
+        "url": f.url,
+        "timestamp": f.timestamp,
+        "source": f.source,
+        "status": f.status
+    } for f in findings]
+
+@router.get("/stats")
+async def get_findings_stats(db: AsyncSession = Depends(get_db)):
+    query = select(FindingModel.rule_id, func.count(FindingModel.id).label("count")).group_by(FindingModel.rule_id).order_by(func.count(FindingModel.id).desc())
+    result = await db.execute(query)
+    stats = result.all()
+    return [{"rule_id": s.rule_id, "count": s.count} for s in stats]
