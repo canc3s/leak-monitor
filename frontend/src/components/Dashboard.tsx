@@ -7,9 +7,13 @@ interface Status {
     monitor_status: string;
     github_monitor: string;
     telegram_monitor: string;
+    pypi_monitor: string;
+    npm_monitor: string;
+    pastebin_monitor: string;
 }
 
 interface Finding {
+    id: number;
     rule_id: string;
     description: string;
     severity: string;
@@ -37,10 +41,14 @@ const Dashboard: React.FC = () => {
     const [searchTerm, setSearchTerm] = useState('');
     const [severityFilter, setSeverityFilter] = useState('');
     const [sourceFilter, setSourceFilter] = useState('');
+    const [statusFilter, setStatusFilter] = useState('new'); // Default to 'new' (hide FP/Test Key)
     const [ruleFilter, setRuleFilter] = useState('');
     const [ruleStats, setRuleStats] = useState<RuleStat[]>([]);
     const [selectedFinding, setSelectedFinding] = useState<Finding | null>(null); // For Modal
     const [copied, setCopied] = useState(false);
+
+    const [scanHistory, setScanHistory] = useState<any[]>([]);
+    const [scanSearchTerm, setScanSearchTerm] = useState('');
 
     const fetchStatus = async () => {
         try {
@@ -67,16 +75,39 @@ const Dashboard: React.FC = () => {
         }
     };
 
+    const fetchScanHistory = async () => {
+        try {
+            let url = 'http://localhost:8000/history/recent?limit=10';
+            if (scanSearchTerm) {
+                url = `http://localhost:8000/history/search?q=${scanSearchTerm}&limit=10`;
+            }
+            const res = await axios.get(url);
+            setScanHistory(res.data);
+        } catch (error) {
+            console.error('Error fetching scan history:', error);
+        }
+    };
+
     useEffect(() => {
         fetchStatus();
         fetchFindings();
+        fetchScanHistory();
         const interval = setInterval(() => {
             fetchStatus();
+            fetchScanHistory();
             // Optional: Auto-refresh findings? 
             // If we are doing frontend pagination, we can refresh in background.
         }, 5000);
         return () => clearInterval(interval);
     }, []); // Only fetch once on mount (and then maybe poll)
+
+    useEffect(() => {
+        const delayDebounceFn = setTimeout(() => {
+            fetchScanHistory();
+        }, 500);
+
+        return () => clearTimeout(delayDebounceFn);
+    }, [scanSearchTerm]);
 
     // Client-side Filtering & Pagination
     const filteredFindings = findings.filter(f => {
@@ -88,9 +119,10 @@ const Dashboard: React.FC = () => {
 
         const matchesSeverity = !severityFilter || f.severity === severityFilter;
         const matchesSource = !sourceFilter || f.source === sourceFilter;
+        const matchesStatus = !statusFilter || (statusFilter === 'all' ? true : f.status === statusFilter) || (!f.status && statusFilter === 'new'); // Handle legacy/null as new
         const matchesRule = !ruleFilter || f.rule_id === ruleFilter;
 
-        return matchesSearch && matchesSeverity && matchesSource && matchesRule;
+        return matchesSearch && matchesSeverity && matchesSource && matchesStatus && matchesRule;
     });
 
     const totalItems = filteredFindings.length;
@@ -100,7 +132,7 @@ const Dashboard: React.FC = () => {
     // Reset page when filters change
     useEffect(() => {
         setPage(1);
-    }, [searchTerm, severityFilter, sourceFilter, ruleFilter]);
+    }, [searchTerm, severityFilter, sourceFilter, statusFilter, ruleFilter]);
 
     const copyToClipboard = (text: string) => {
         navigator.clipboard.writeText(text);
@@ -173,6 +205,72 @@ const Dashboard: React.FC = () => {
                             {status?.telegram_monitor === 'running' ? 'Stop' : 'Start'}
                         </button>
                     </div>
+
+                    {/* PyPI Monitor */}
+                    <div className="flex items-center justify-between mb-4 mt-4">
+                        <div className="flex items-center">
+                            <div className={`w-3 h-3 rounded-full mr-2 ${status?.pypi_monitor === 'running' ? 'bg-green-500' : 'bg-gray-400'}`}></div>
+                            <span className="font-medium">PyPI Monitor</span>
+                        </div>
+                        <button
+                            onClick={async () => {
+                                const action = status?.pypi_monitor === 'running' ? 'stop' : 'start';
+                                try {
+                                    await axios.post(`http://localhost:8000/control/pypi/${action}`);
+                                } catch (e) {
+                                    console.error(e);
+                                    alert(`Failed to ${action} PyPI monitor`);
+                                }
+                            }}
+                            className={`px-3 py-1 rounded text-sm font-medium text-white ${status?.pypi_monitor === 'running' ? 'bg-red-500 hover:bg-red-600' : 'bg-green-500 hover:bg-green-600'}`}
+                        >
+                            {status?.pypi_monitor === 'running' ? 'Stop' : 'Start'}
+                        </button>
+                    </div>
+
+                    {/* npm Monitor */}
+                    <div className="flex items-center justify-between mb-4">
+                        <div className="flex items-center">
+                            <div className={`w-3 h-3 rounded-full mr-2 ${status?.npm_monitor === 'running' ? 'bg-green-500' : 'bg-gray-400'}`}></div>
+                            <span className="font-medium">npm Monitor</span>
+                        </div>
+                        <button
+                            onClick={async () => {
+                                const action = status?.npm_monitor === 'running' ? 'stop' : 'start';
+                                try {
+                                    await axios.post(`http://localhost:8000/control/npm/${action}`);
+                                } catch (e) {
+                                    console.error(e);
+                                    alert(`Failed to ${action} npm monitor`);
+                                }
+                            }}
+                            className={`px-3 py-1 rounded text-sm font-medium text-white ${status?.npm_monitor === 'running' ? 'bg-red-500 hover:bg-red-600' : 'bg-green-500 hover:bg-green-600'}`}
+                        >
+                            {status?.npm_monitor === 'running' ? 'Stop' : 'Start'}
+                        </button>
+                    </div>
+
+                    {/* Pastebin Monitor */}
+                    <div className="flex items-center justify-between">
+                        <div className="flex items-center">
+                            <div className={`w-3 h-3 rounded-full mr-2 ${status?.pastebin_monitor === 'running' ? 'bg-green-500' : 'bg-gray-400'}`}></div>
+                            <span className="font-medium">Pastebin Monitor</span>
+                        </div>
+                        <button
+                            onClick={async () => {
+                                const action = status?.pastebin_monitor === 'running' ? 'stop' : 'start';
+                                try {
+                                    await axios.post(`http://localhost:8000/control/pastebin/${action}`);
+                                } catch (e) {
+                                    console.error(e);
+                                    alert(`Failed to ${action} Pastebin monitor`);
+                                }
+                            }}
+                            className={`px-3 py-1 rounded text-sm font-medium text-white ${status?.pastebin_monitor === 'running' ? 'bg-red-500 hover:bg-red-600' : 'bg-green-500 hover:bg-green-600'}`}
+                        >
+                            {status?.pastebin_monitor === 'running' ? 'Stop' : 'Start'}
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -184,8 +282,8 @@ const Dashboard: React.FC = () => {
                         <button
                             onClick={() => { setRuleFilter(''); setPage(1); }}
                             className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors border ${ruleFilter === ''
-                                    ? 'bg-indigo-600 text-white border-indigo-600'
-                                    : 'bg-white text-gray-600 border-gray-200 hover:border-indigo-300'
+                                ? 'bg-indigo-600 text-white border-indigo-600'
+                                : 'bg-white text-gray-600 border-gray-200 hover:border-indigo-300'
                                 }`}
                         >
                             All Findings
@@ -195,8 +293,8 @@ const Dashboard: React.FC = () => {
                                 key={stat.rule_id}
                                 onClick={() => { setRuleFilter(stat.rule_id === ruleFilter ? '' : stat.rule_id); setPage(1); }}
                                 className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors border flex items-center gap-2 ${ruleFilter === stat.rule_id
-                                        ? 'bg-indigo-600 text-white border-indigo-600'
-                                        : 'bg-white text-gray-600 border-gray-200 hover:border-indigo-300'
+                                    ? 'bg-indigo-600 text-white border-indigo-600'
+                                    : 'bg-white text-gray-600 border-gray-200 hover:border-indigo-300'
                                     }`}
                             >
                                 <span>{stat.rule_id}</span>
@@ -246,6 +344,21 @@ const Dashboard: React.FC = () => {
                             <option value="">All Sources</option>
                             <option value="github">GitHub</option>
                             <option value="telegram">Telegram</option>
+                            <option value="pypi">PyPI</option>
+                            <option value="pypi">PyPI</option>
+                            <option value="npm">npm</option>
+                            <option value="pastebin">Pastebin</option>
+                        </select>
+
+                        <select
+                            value={statusFilter}
+                            onChange={e => { setStatusFilter(e.target.value); setPage(1); }}
+                            className="px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+                        >
+                            <option value="new">New Only</option>
+                            <option value="all">All Statuses</option>
+                            <option value="false_positive">False Positives</option>
+                            <option value="test_key">Test Keys</option>
                         </select>
                     </div>
                 </div>
@@ -417,7 +530,42 @@ const Dashboard: React.FC = () => {
                             </div>
                         </div>
 
-                        <div className="p-4 border-t border-gray-100 bg-gray-50 flex justify-end">
+                        <div className="p-4 border-t border-gray-100 bg-gray-50 flex justify-between items-center">
+                            <div className="flex gap-2">
+                                <button
+                                    onClick={async () => {
+                                        if (!selectedFinding) return;
+                                        try {
+                                            await axios.patch(`http://localhost:8000/findings/${selectedFinding.id}`, { status: 'false_positive' });
+                                            // Update local state
+                                            setFindings(findings.map(f => f.id === selectedFinding.id ? { ...f, status: 'false_positive' } : f));
+                                            setSelectedFinding({ ...selectedFinding, status: 'false_positive' });
+                                        } catch (e) {
+                                            console.error(e);
+                                            alert('Failed to update status');
+                                        }
+                                    }}
+                                    className="px-3 py-1.5 bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-medium rounded transition-colors"
+                                >
+                                    Mark False Positive
+                                </button>
+                                <button
+                                    onClick={async () => {
+                                        if (!selectedFinding) return;
+                                        try {
+                                            await axios.patch(`http://localhost:8000/findings/${selectedFinding.id}`, { status: 'test_key' });
+                                            setFindings(findings.map(f => f.id === selectedFinding.id ? { ...f, status: 'test_key' } : f));
+                                            setSelectedFinding({ ...selectedFinding, status: 'test_key' });
+                                        } catch (e) {
+                                            console.error(e);
+                                            alert('Failed to update status');
+                                        }
+                                    }}
+                                    className="px-3 py-1.5 bg-gray-200 hover:bg-gray-300 text-gray-700 text-xs font-medium rounded transition-colors"
+                                >
+                                    Mark Test Key
+                                </button>
+                            </div>
                             <button
                                 onClick={() => setSelectedFinding(null)}
                                 className="px-4 py-2 bg-white border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-50"
@@ -428,6 +576,69 @@ const Dashboard: React.FC = () => {
                     </div>
                 </div>
             )}
+
+            {/* Scan History Section */}
+            <div className="mt-8 mb-12">
+                <div className="flex items-center justify-between mb-4">
+                    <h2 className="text-2xl font-bold">Recent Scans</h2>
+                    <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+                        <input
+                            type="text"
+                            placeholder="Search package..."
+                            value={scanSearchTerm}
+                            onChange={(e) => setScanSearchTerm(e.target.value)}
+                            className="pl-9 pr-4 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 w-64"
+                        />
+                    </div>
+                </div>
+
+                <div className="bg-white rounded-lg shadow overflow-hidden border border-gray-200">
+                    <table className="min-w-full divide-y divide-gray-200">
+                        <thead className="bg-gray-50">
+                            <tr>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Package</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Version</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Source</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody className="bg-white divide-y divide-gray-200">
+                            {scanHistory.length === 0 ? (
+                                <tr>
+                                    <td className="px-6 py-4 text-center text-sm text-gray-500" colSpan={5}>
+                                        No scan history found
+                                    </td>
+                                </tr>
+                            ) : (
+                                scanHistory.map((scan) => (
+                                    <tr key={scan.id} className="hover:bg-gray-50">
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                            {new Date(scan.timestamp * 1000).toLocaleString()}
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
+                                            {scan.package_name}
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                            {scan.version}
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 capitalize">
+                                            {scan.source}
+                                        </td>
+                                        <td className="px-6 py-4 whitespace-nowrap text-sm">
+                                            <span className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${scan.status === 'scanned' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                                                }`}>
+                                                {scan.status}
+                                            </span>
+                                        </td>
+                                    </tr>
+                                ))
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     );
 };

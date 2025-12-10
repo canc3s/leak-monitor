@@ -3,6 +3,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from app.db.session import get_db
 from app.models.finding import FindingModel
+from app.db import crud
+from pydantic import BaseModel
 
 router = APIRouter()
 
@@ -47,6 +49,7 @@ async def get_findings(
     findings = result.scalars().all()
     
     return [{
+        "id": f.id,
         "rule_id": f.rule_id,
         "description": f.description,
         "severity": f.severity,
@@ -64,3 +67,13 @@ async def get_findings_stats(db: AsyncSession = Depends(get_db)):
     result = await db.execute(query)
     stats = result.all()
     return [{"rule_id": s.rule_id, "count": s.count} for s in stats]
+
+class FindingUpdate(BaseModel):
+    status: str
+
+@router.patch("/{finding_id}")
+async def update_finding(finding_id: int, update: FindingUpdate, db: AsyncSession = Depends(get_db)):
+    finding = await crud.update_finding_status(db, finding_id, update.status)
+    if not finding:
+        return {"error": "Finding not found"}
+    return finding

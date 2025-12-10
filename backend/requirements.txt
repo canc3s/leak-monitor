@@ -13,3 +13,7 @@ tomli
 aiomysql
 cryptography
 PyMySQL
+PyMySQL
+feedparser
+aiohttp
+beautifulsoup4

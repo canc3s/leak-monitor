@@ -106,29 +106,46 @@ class GitHubMonitor(BaseMonitor):
 
     async def _search_code(self, keyword: str, scope: str):
         if not self.tokens:
-            # Code search requires authentication
             return
 
         query = f"{keyword} {scope} sort:indexed-desc"
         if self.include_forks:
             query += " fork:true"
         
-        # Exclusions
         for excluded in self.exclude_repos:
             query += f" -repo:{excluded}"
             
         print(f"Searching Code: {query}")
         try:
+            loop = asyncio.get_event_loop()
+            # Run blocking search and fetch in thread pool
+            results = await loop.run_in_executor(None, self._sync_search_code, query)
+            await self._process_results(results, "code")
+        except Exception as e:
+            print(f"GitHub Search Error: {e}")
+
+    def _sync_search_code(self, query: str) -> List[Dict[str, Any]]:
+        # This runs in a thread pool
+        results = []
+        try:
             code_results = self.client.search_code(query=query)
-            await self._process_results(code_results, "code")
+            for i, item in enumerate(code_results):
+                if i >= 10: break
+                try:
+                    content = item.decoded_content.decode('utf-8')
+                    results.append({
+                        "content": content,
+                        "path": item.path,
+                        "html_url": item.html_url,
+                        "obj": item
+                    })
+                except Exception:
+                    continue
         except GithubException as e:
             self._handle_github_error(e)
+        return results
 
     async def _search_issues(self, keyword: str, scope: str):
-        # GitHub treats PRs as Issues in search
-        # We need to run separate queries for issues and PRs if both are requested
-        # because GitHub search ANDs qualifiers, and we can't easily do (is:issue OR is:pr)
-        
         targets = []
         if self.include_issue_comments:
             targets.append("is:issue")
@@ -142,48 +159,46 @@ class GitHubMonitor(BaseMonitor):
             query = f"{keyword} {scope} {target} sort:updated-desc"
             print(f"Searching {target}: {query}")
             try:
-                issue_results = self.client.search_issues(query=query)
-                await self._process_results(issue_results, "issue")
-            except GithubException as e:
-                self._handle_github_error(e)
+                loop = asyncio.get_event_loop()
+                results = await loop.run_in_executor(None, self._sync_search_issues, query)
+                await self._process_results(results, "issue")
+            except Exception as e:
+                print(f"GitHub Search Error: {e}")
 
-    async def _process_results(self, results, source_type: str):
-        # Limit to first 10 results per query to avoid hitting limits too fast
-        for i, item in enumerate(results):
-            if i >= 10: 
-                break
-            
-            try:
-                content = ""
-                url = item.html_url
-                path = "unknown"
-                
-                if source_type == "code":
-                    # item is ContentFile
-                    content = item.decoded_content.decode('utf-8')
-                    path = item.path
-                elif source_type == "issue":
-                    # item is Issue
-                    # Check title and body
+    def _sync_search_issues(self, query: str) -> List[Dict[str, Any]]:
+        results = []
+        try:
+            issue_results = self.client.search_issues(query=query)
+            for i, item in enumerate(issue_results):
+                if i >= 10: break
+                try:
                     content = f"{item.title}\n{item.body}"
-                    # Check comments? search_issues returns issues that match, 
-                    # but the match might be in a comment. 
-                    # We might need to fetch comments if we want to be precise, 
-                    # but for now let's just check the issue body/title + maybe last comment?
-                    # Fetching all comments is expensive.
-                    # Let's assume the leak is in the body for now or just scan the body.
-                    path = f"issue #{item.number}"
+                    results.append({
+                        "content": content,
+                        "path": f"issue #{item.number}",
+                        "html_url": item.html_url,
+                        "obj": item
+                    })
+                except Exception:
+                    continue
+        except GithubException as e:
+            self._handle_github_error(e)
+        return results
 
-                # Run Rule Matcher
-                matches = self.matcher.match(content, path)
+    async def _process_results(self, results: List[Dict[str, Any]], source_type: str):
+        for item in results:
+            try:
+                # Run Rule Matcher (CPU bound) in thread pool
+                loop = asyncio.get_event_loop()
+                matches = await loop.run_in_executor(None, self.matcher.match, item['content'], item['path'])
                 
                 if matches:
-                    await self._report_findings(item, matches, source_type)
+                    await self._report_findings(item['obj'], matches, source_type)
                     
             except Exception as e:
-                print(f"Failed to process result {url}: {e}")
+                print(f"Failed to process result {item['html_url']}: {e}")
             
-            await asyncio.sleep(1)
+            await asyncio.sleep(0.1)
 
     def _handle_github_error(self, e: GithubException):
         print(f"GitHub API Error: {e}")

@@ -105,7 +105,10 @@ class TelegramMonitor(BaseMonitor):
                 path = await event.message.download_media(file="tmp_telegram_media/")
                 if path:
                     try:
-                        text = pytesseract.image_to_string(Image.open(path))
+                        # Run OCR in thread pool to avoid blocking
+                        loop = asyncio.get_event_loop()
+                        text = await loop.run_in_executor(None, pytesseract.image_to_string, Image.open(path))
+                        
                         if text:
                             matches = self.matcher.match(text)
                             if matches:

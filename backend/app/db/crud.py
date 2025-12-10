@@ -1,5 +1,6 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy import select
 from app.models.finding import FindingModel
 import hashlib
 import time
@@ -35,3 +36,15 @@ async def create_finding(session: AsyncSession, finding_data: dict):
     except IntegrityError:
         await session.rollback()
         return None # Duplicate detected by DB constraint
+
+async def update_finding_status(session: AsyncSession, finding_id: int, status: str):
+    stmt = select(FindingModel).where(FindingModel.id == finding_id)
+    result = await session.execute(stmt)
+    finding = result.scalar_one_or_none()
+    
+    if finding:
+        finding.status = status
+        await session.commit()
+        await session.refresh(finding)
+        return finding
+    return None
