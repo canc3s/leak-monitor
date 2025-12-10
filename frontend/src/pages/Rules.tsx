@@ -55,7 +55,7 @@ const Rules: React.FC = () => {
         try {
             setLoading(true);
             // Fetch all rules (backend defaults to 10000 limit)
-            const res = await axios.get('http://localhost:8000/rules');
+            const res = await axios.get('/api/rules');
             setRules(res.data);
         } catch (error) {
             console.error('Error fetching rules:', error);
@@ -71,7 +71,7 @@ const Rules: React.FC = () => {
     const handleSync = async () => {
         setSyncing(true);
         try {
-            await axios.post('http://localhost:8000/rules/sync');
+            await axios.post('/api/rules/sync');
             await fetchRules();
             // Could add toast here
         } catch (error) {
@@ -83,7 +83,7 @@ const Rules: React.FC = () => {
 
     const toggleRule = async (rule: Rule) => {
         try {
-            await axios.put(`http://localhost:8000/rules/${rule.id}`, {
+            await axios.put(`/api/rules/${rule.id}`, {
                 ...rule,
                 is_enabled: !rule.is_enabled
             });
@@ -96,7 +96,7 @@ const Rules: React.FC = () => {
     const handleDelete = async (id: string) => {
         if (!confirm('Are you sure you want to delete this rule?')) return;
         try {
-            await axios.delete(`http://localhost:8000/rules/${id}`);
+            await axios.delete(`/api/rules/${id}`);
             fetchRules();
         } catch (error) {
             alert('Failed to delete rule');
@@ -106,9 +106,9 @@ const Rules: React.FC = () => {
     const handleSave = async () => {
         try {
             if (editingRule) {
-                await axios.put(`http://localhost:8000/rules/${editingRule.id}`, formData);
+                await axios.put(`/api/rules/${editingRule.id}`, formData);
             } else {
-                await axios.post('http://localhost:8000/rules', formData);
+                await axios.post('/api/rules', formData);
             }
             setIsModalOpen(false);
             setEditingRule(null);

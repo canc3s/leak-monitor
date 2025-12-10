@@ -1,5 +1,5 @@
 from sqlalchemy import Column, String, Integer, Float, Text
-from app.db.base import Base
+from app.db.base_class import Base
 
 class FindingModel(Base):
     __tablename__ = "findings"
@@ -15,3 +15,4 @@ class FindingModel(Base):
     status = Column(String(50), default="new", index=True) # new, reviewed, false_positive
     timestamp = Column(Float, index=True) # Index for sorting/range queries
     content_hash = Column(String(64), unique=True, index=True)
+    organization_id = Column(Integer, nullable=True, index=True)

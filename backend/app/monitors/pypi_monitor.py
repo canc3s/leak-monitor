@@ -159,8 +159,23 @@ class PyPIMonitor(BaseMonitor):
 
             # Scan files
             for full_path, rel_path in files_to_scan:
-                # Skip common binary/useless files
-                if any(full_path.endswith(ext) for ext in ['.pyc', '.so', '.dylib', '.dll', '.exe', '.bin', '.png', '.jpg']):
+                # 1. Check File Size (Skip > 1MB)
+                try:
+                    file_size = os.path.getsize(full_path)
+                    if file_size > 1024 * 1024: # 1MB
+                        continue
+                except OSError:
+                    continue
+
+                # 2. Check Extension (Blocklist)
+                # Skip common binary/media/doc files
+                skip_exts = {
+                    '.pyc', '.so', '.dylib', '.dll', '.exe', '.bin', 
+                    '.png', '.jpg', '.jpeg', '.gif', '.ico', '.svg',
+                    '.woff', '.woff2', '.ttf', '.eot',
+                    '.zip', '.tar', '.gz', '.whl', '.pdf', '.md', '.rst', '.txt'
+                }
+                if any(full_path.lower().endswith(ext) for ext in skip_exts):
                     continue
                     
                 try:
@@ -174,7 +189,7 @@ class PyPIMonitor(BaseMonitor):
                     matches = await loop.run_in_executor(None, self.matcher.match, file_content, rel_path)
                     
                     if matches:
-                        await self._report_findings(package_name, version, rel_path, matches)
+                        await self._report_findings(package_name, version, rel_path, matches, content=file_content)
                         
                 except Exception as e:
                     pass
@@ -202,9 +217,15 @@ class PyPIMonitor(BaseMonitor):
                 file_list.append((full_path, rel_path))
         return file_list
 
-    async def _report_findings(self, package_name, version, file_path, matches):
+    async def _report_findings(self, package_name, version, file_path, matches, content: str = ""):
         from app.db.session import AsyncSessionLocal
         from app.db.crud import create_finding
+        from app.core.state import state
+        
+        # Match Organization
+        organization_id = None
+        if state.organization_matcher and content:
+            organization_id = state.organization_matcher.match(content)
         
         async with AsyncSessionLocal() as session:
             for match in matches:
@@ -215,7 +236,8 @@ class PyPIMonitor(BaseMonitor):
                     "match_content": match['match'],
                     "file_path": f"{package_name}@{version}/{file_path}",
                     "url": f"https://pypi.org/project/{package_name}/{version}/",
-                    "source": "pypi"
+                    "source": "pypi",
+                    "organization_id": organization_id
                 }
                 
                 new_finding = await create_finding(session, finding_data)
@@ -226,6 +248,17 @@ class PyPIMonitor(BaseMonitor):
                     print(f"File: {file_path}")
                     print(f"Rule: {match['rule_id']}")
                     print("-" * 30)
+
+                    # Trigger Alerts
+                    if state.alert_manager:
+                        org_name = "Unknown"
+                        if organization_id:
+                            from app.models.organization import OrganizationModel
+                            org = await session.get(OrganizationModel, organization_id)
+                            if org:
+                                org_name = org.name
+                        
+                        await state.alert_manager.process_finding(new_finding, org_name)
             
             try:
                 await session.commit()

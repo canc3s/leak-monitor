@@ -31,8 +31,8 @@ const Dashboard: React.FC = () => {
     const fetchData = async () => {
         try {
             const [statusRes, findingsRes] = await Promise.all([
-                axios.get('http://localhost:8000/'),
-                axios.get('http://localhost:8000/findings')
+                axios.get('/api/'),
+                axios.get('/api/findings')
             ]);
             setStatus(statusRes.data);
             setFindings(findingsRes.data);

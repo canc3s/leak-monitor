@@ -112,6 +112,10 @@ class RuleMatcher:
     def match(self, content: str, file_path: str = "") -> List[Dict]:
         findings = []
         
+        # Safety: Skip huge content to prevent memory/CPU spikes
+        if len(content) > 1024 * 1024: # 1MB
+            return []
+        
         # 0. Global Allowlist Check (Path)
         if file_path:
             for path_regex in self.compiled_global_allowlist["paths"]:

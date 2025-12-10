@@ -1,5 +1,5 @@
 from sqlalchemy import Column, String, Integer, Float, Boolean
-from app.db.base import Base
+from app.db.base_class import Base
 import time
 
 class ScanHistoryModel(Base):

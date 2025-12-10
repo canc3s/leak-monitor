@@ -193,7 +193,7 @@ class GitHubMonitor(BaseMonitor):
                 matches = await loop.run_in_executor(None, self.matcher.match, item['content'], item['path'])
                 
                 if matches:
-                    await self._report_findings(item['obj'], matches, source_type)
+                    await self._report_findings(item['obj'], matches, source_type, content=item['content'])
                     
             except Exception as e:
                 print(f"Failed to process result {item['html_url']}: {e}")
@@ -210,10 +210,18 @@ class GitHubMonitor(BaseMonitor):
             self.client = self._get_client()
             # time.sleep(60) # Don't sleep, just retry with new token in next loop iteration or let the loop continue
 
-    async def _report_findings(self, item, matches, source_type):
+
+
+    async def _report_findings(self, item, matches, source_type, content: str = ""):
         from app.db.session import AsyncSessionLocal
         from app.db.crud import create_finding
+        from app.core.state import state
         
+        # Match Organization
+        organization_id = None
+        if state.organization_matcher and content:
+            organization_id = state.organization_matcher.match(content)
+
         async with AsyncSessionLocal() as session:
             for match in matches:
                 finding_data = {
@@ -223,7 +231,8 @@ class GitHubMonitor(BaseMonitor):
                     "match_content": match['match'],
                     "file_path": item.path if source_type == "code" else f"Issue #{item.number}",
                     "url": item.html_url,
-                    "source": "github"
+                    "source": "github",
+                    "organization_id": organization_id
                 }
                 
                 new_finding = await create_finding(session, finding_data)
@@ -234,6 +243,26 @@ class GitHubMonitor(BaseMonitor):
                     print(f"Rule: {match['rule_id']}")
                     print(f"Match: {match['match']}")
                     print("-" * 30)
+                    
+                    # Trigger Alerts
+                    if state.alert_manager:
+                        # Get Org Name if exists
+                        org_name = "Unknown"
+                        # Optimization: We could fetch org name here or let AlertManager handle it.
+                        # For now, let's pass "Unknown" or fetch it if we want to be precise.
+                        # Actually, AlertManager doesn't fetch org name from ID currently.
+                        # Let's update AlertManager to fetch it or pass it here.
+                        # Simpler: Pass it if we have it. We don't have the name easily here without DB query.
+                        # Let's rely on AlertManager to handle "Unknown" or we can do a quick lookup if needed.
+                        # But wait, we are in an async session context.
+                        if organization_id:
+                            from app.models.organization import OrganizationModel
+                            org = await session.get(OrganizationModel, organization_id)
+                            if org:
+                                org_name = org.name
+                        
+                        await state.alert_manager.process_finding(new_finding, org_name)
+
                 else:
                     # Duplicate, maybe log debug?
                     pass

@@ -160,12 +160,27 @@ class NpmMonitor(BaseMonitor):
 
             # Scan files
             for full_path, rel_path in files_to_scan:
-                # Skip common binary/useless files
-                if any(full_path.endswith(ext) for ext in ['.png', '.jpg', '.jpeg', '.gif', '.ico', '.woff', '.woff2', '.ttf', '.eot', '.node']):
+                # 1. Check File Size (Skip > 1MB)
+                try:
+                    file_size = os.path.getsize(full_path)
+                    if file_size > 1024 * 1024: # 1MB
+                        continue
+                except OSError:
+                    continue
+
+                # 2. Check Extension (Blocklist)
+                skip_exts = {
+                    '.png', '.jpg', '.jpeg', '.gif', '.ico', '.svg',
+                    '.woff', '.woff2', '.ttf', '.eot', '.node',
+                    '.zip', '.tar', '.gz', '.pdf', '.md', '.txt',
+                    '.min.js', '.min.css', '.map'
+                }
+                
+                if any(full_path.lower().endswith(ext) for ext in skip_exts):
                     continue
                 
-                # Skip minified files
-                if full_path.endswith(".min.js") or full_path.endswith(".min.css"):
+                # Double check minified by name convention if not caught by extension
+                if ".min." in full_path:
                     continue
                     
                 try:
@@ -179,7 +194,7 @@ class NpmMonitor(BaseMonitor):
                     matches = await loop.run_in_executor(None, self.matcher.match, file_content, rel_path)
                     
                     if matches:
-                        await self._report_findings(package_name, version, rel_path, matches)
+                        await self._report_findings(package_name, version, rel_path, matches, content=file_content)
                         
                 except Exception as e:
                     pass
@@ -206,9 +221,15 @@ class NpmMonitor(BaseMonitor):
                 file_list.append((full_path, rel_path))
         return file_list
 
-    async def _report_findings(self, package_name, version, file_path, matches):
+    async def _report_findings(self, package_name, version, file_path, matches, content: str = ""):
         from app.db.session import AsyncSessionLocal
         from app.db.crud import create_finding
+        from app.core.state import state
+        
+        # Match Organization
+        organization_id = None
+        if state.organization_matcher and content:
+            organization_id = state.organization_matcher.match(content)
         
         async with AsyncSessionLocal() as session:
             for match in matches:
@@ -219,7 +240,8 @@ class NpmMonitor(BaseMonitor):
                     "match_content": match['match'],
                     "file_path": f"{package_name}@{version}/{file_path}",
                     "url": f"https://www.npmjs.com/package/{package_name}/v/{version}",
-                    "source": "npm"
+                    "source": "npm",
+                    "organization_id": organization_id
                 }
                 
                 new_finding = await create_finding(session, finding_data)
@@ -230,6 +252,17 @@ class NpmMonitor(BaseMonitor):
                     print(f"File: {file_path}")
                     print(f"Rule: {match['rule_id']}")
                     print("-" * 30)
+
+                    # Trigger Alerts
+                    if state.alert_manager:
+                        org_name = "Unknown"
+                        if organization_id:
+                            from app.models.organization import OrganizationModel
+                            org = await session.get(OrganizationModel, organization_id)
+                            if org:
+                                org_name = org.name
+                        
+                        await state.alert_manager.process_finding(new_finding, org_name)
             
             try:
                 await session.commit()

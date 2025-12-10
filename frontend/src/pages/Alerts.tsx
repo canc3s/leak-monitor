@@ -1,0 +1,477 @@
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+import { Plus, Trash2, Edit2, Bell, Play } from 'lucide-react';
+
+interface AlertConfig {
+    id: number;
+    name: string;
+    provider: string;
+    enabled: boolean;
+    config: any;
+    filters: any;
+    template: string;
+}
+
+interface Organization {
+    id: number;
+    name: string;
+}
+
+interface Rule {
+    id: string;
+    description: string;
+}
+
+export default function Alerts() {
+    const [alerts, setAlerts] = useState<AlertConfig[]>([]);
+    const [organizations, setOrganizations] = useState<Organization[]>([]);
+    const [rules, setRules] = useState<Rule[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [showModal, setShowModal] = useState(false);
+    const [editingAlert, setEditingAlert] = useState<AlertConfig | null>(null);
+
+    // Form State
+    const [name, setName] = useState('');
+    const [provider, setProvider] = useState('webhook');
+    const [enabled, setEnabled] = useState(true);
+    const [config, setConfig] = useState<any>({});
+    const [filters, setFilters] = useState<any>({ severities: [], org_ids: [], rule_ids: [] });
+    const [template, setTemplate] = useState('');
+
+    useEffect(() => {
+        fetchData();
+    }, []);
+
+    const fetchData = async () => {
+        try {
+            const [alertsRes, orgsRes, rulesRes] = await Promise.all([
+                axios.get('/api/alerts/'),
+                axios.get('/api/organizations/'),
+                axios.get('/api/rules/')
+            ]);
+            setAlerts(alertsRes.data);
+            setOrganizations(orgsRes.data);
+            setRules(rulesRes.data);
+        } catch (error) {
+            console.error('Failed to fetch data', error);
+        } finally {
+            setLoading(false);
+        }
+    };
+
+    const handleSave = async () => {
+        const payload = {
+            name,
+            provider,
+            enabled,
+            config,
+            filters,
+            template
+        };
+
+        try {
+            if (editingAlert) {
+                await axios.patch(`/api/alerts/${editingAlert.id}`, payload);
+            } else {
+                await axios.post('/api/alerts/', payload);
+            }
+            setShowModal(false);
+            setEditingAlert(null);
+            resetForm();
+            fetchData();
+        } catch (error) {
+            console.error('Failed to save alert', error);
+            alert('Failed to save alert');
+        }
+    };
+
+    const handleDelete = async (id: number) => {
+        if (!confirm('Are you sure you want to delete this alert?')) return;
+        try {
+            await axios.delete(`/api/alerts/${id}`);
+            fetchData();
+        } catch (error) {
+            console.error('Failed to delete alert', error);
+        }
+    };
+
+    const handleTest = async () => {
+        const payload = {
+            name,
+            provider,
+            enabled,
+            config,
+            filters,
+            template
+        };
+        try {
+            await axios.post('/api/alerts/test', payload);
+            alert('Test alert sent successfully!');
+        } catch (error) {
+            console.error('Test failed', error);
+            alert('Test failed: ' + error);
+        }
+    };
+
+    const resetForm = () => {
+        setName('');
+        setProvider('webhook');
+        setEnabled(true);
+        setConfig({});
+        setFilters({ severities: [], org_ids: [], rule_ids: [] });
+        setTemplate('');
+    };
+
+    const openEdit = (alert: AlertConfig) => {
+        setEditingAlert(alert);
+        setName(alert.name);
+        setProvider(alert.provider);
+        setEnabled(alert.enabled);
+        setConfig(alert.config);
+        setFilters(alert.filters || { severities: [], org_ids: [], rule_ids: [] });
+        setTemplate(alert.template || '');
+        setShowModal(true);
+    };
+
+    const renderConfigFields = () => {
+        const inputClass = "w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all";
+        const labelClass = "block text-sm font-medium text-gray-700 mb-1.5";
+
+        switch (provider) {
+            case 'webhook':
+            case 'feishu':
+            case 'wecom':
+                return (
+                    <div className="mb-4">
+                        <label className={labelClass}>Webhook URL</label>
+                        <input
+                            type="text"
+                            value={config.url || ''}
+                            onChange={e => setConfig({ ...config, url: e.target.value })}
+                            className={inputClass}
+                            placeholder="https://..."
+                        />
+                    </div>
+                );
+            case 'dingtalk':
+                return (
+                    <div className="space-y-4">
+                        <div>
+                            <label className={labelClass}>Webhook URL</label>
+                            <input
+                                type="text"
+                                value={config.url || ''}
+                                onChange={e => setConfig({ ...config, url: e.target.value })}
+                                className={inputClass}
+                                placeholder="https://oapi.dingtalk.com/robot/send?access_token=..."
+                            />
+                        </div>
+                        <div>
+                            <label className={labelClass}>Secret (Optional - for Signed Mode)</label>
+                            <input
+                                type="text"
+                                value={config.secret || ''}
+                                onChange={e => setConfig({ ...config, secret: e.target.value })}
+                                className={inputClass}
+                                placeholder="SEC..."
+                            />
+                        </div>
+                    </div>
+                );
+            case 'email':
+                return (
+                    <div className="space-y-4">
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className={labelClass}>SMTP Host</label>
+                                <input
+                                    type="text"
+                                    value={config.smtp_host || ''}
+                                    onChange={e => setConfig({ ...config, smtp_host: e.target.value })}
+                                    className={inputClass}
+                                />
+                            </div>
+                            <div>
+                                <label className={labelClass}>SMTP Port</label>
+                                <input
+                                    type="number"
+                                    value={config.smtp_port || 587}
+                                    onChange={e => setConfig({ ...config, smtp_port: parseInt(e.target.value) })}
+                                    className={inputClass}
+                                />
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className={labelClass}>Username</label>
+                                <input
+                                    type="text"
+                                    value={config.smtp_user || ''}
+                                    onChange={e => setConfig({ ...config, smtp_user: e.target.value })}
+                                    className={inputClass}
+                                />
+                            </div>
+                            <div>
+                                <label className={labelClass}>Password</label>
+                                <input
+                                    type="password"
+                                    value={config.smtp_pass || ''}
+                                    onChange={e => setConfig({ ...config, smtp_pass: e.target.value })}
+                                    className={inputClass}
+                                />
+                            </div>
+                        </div>
+                        <div className="grid grid-cols-2 gap-4">
+                            <div>
+                                <label className={labelClass}>From Address</label>
+                                <input
+                                    type="text"
+                                    value={config.from_addr || ''}
+                                    onChange={e => setConfig({ ...config, from_addr: e.target.value })}
+                                    className={inputClass}
+                                />
+                            </div>
+                            <div>
+                                <label className={labelClass}>To Address</label>
+                                <input
+                                    type="text"
+                                    value={config.to_addr || ''}
+                                    onChange={e => setConfig({ ...config, to_addr: e.target.value })}
+                                    className={inputClass}
+                                    placeholder="user@example.com"
+                                />
+                            </div>
+                        </div>
+                    </div>
+                );
+            default:
+                return null;
+        }
+    };
+
+    if (loading) return <div className="p-6">Loading...</div>;
+
+    return (
+        <div className="p-6 max-w-6xl mx-auto">
+            <div className="flex justify-between items-center mb-6">
+                <h1 className="text-3xl font-bold flex items-center">
+                    <Bell className="mr-3" /> Alert Configuration
+                </h1>
+                <button
+                    onClick={() => { setEditingAlert(null); resetForm(); setShowModal(true); }}
+                    className="bg-indigo-600 text-white px-4 py-2 rounded-lg flex items-center hover:bg-indigo-700 transition-colors"
+                >
+                    <Plus className="w-4 h-4 mr-2" /> Add Alert
+                </button>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {alerts.map(alert => (
+                    <div key={alert.id} className="bg-white rounded-lg shadow border border-gray-200 p-6">
+                        <div className="flex justify-between items-start mb-4">
+                            <div>
+                                <h3 className="text-lg font-semibold">{alert.name}</h3>
+                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${alert.enabled ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}`}>
+                                    {alert.enabled ? 'Enabled' : 'Disabled'}
+                                </span>
+                            </div>
+                            <div className="flex space-x-2">
+                                <button onClick={() => openEdit(alert)} className="text-gray-400 hover:text-indigo-600">
+                                    <Edit2 className="w-4 h-4" />
+                                </button>
+                                <button onClick={() => handleDelete(alert.id)} className="text-gray-400 hover:text-red-600">
+                                    <Trash2 className="w-4 h-4" />
+                                </button>
+                            </div>
+                        </div>
+
+                        <div className="text-sm text-gray-600 mb-4">
+                            <p><strong>Provider:</strong> {alert.provider}</p>
+                            {alert.filters?.severities?.length > 0 && (
+                                <p><strong>Severities:</strong> {alert.filters.severities.join(', ')}</p>
+                            )}
+                            {alert.filters?.org_ids?.length > 0 && (
+                                <p><strong>Orgs:</strong> {alert.filters.org_ids.length} selected</p>
+                            )}
+                        </div>
+                    </div>
+                ))}
+            </div>
+
+            {/* Modal */}
+            {showModal && (
+                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
+                    <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
+                        {/* Header */}
+                        <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
+                            <div>
+                                <h2 className="text-xl font-bold text-gray-900">
+                                    {editingAlert ? 'Edit Alert' : 'New Alert'}
+                                </h2>
+                                <p className="text-sm text-gray-500 mt-1">Configure your notification preferences</p>
+                            </div>
+                            <button
+                                onClick={() => setShowModal(false)}
+                                className="text-gray-400 hover:text-gray-600 p-2 hover:bg-gray-100 rounded-full transition-colors"
+                            >
+                                <Plus className="w-6 h-6 rotate-45" />
+                            </button>
+                        </div>
+
+                        {/* Scrollable Content */}
+                        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+                            {/* Basic Info */}
+                            <div className="grid grid-cols-2 gap-6">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1.5">Alert Name</label>
+                                    <input
+                                        type="text"
+                                        value={name}
+                                        onChange={e => setName(e.target.value)}
+                                        className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
+                                        placeholder="e.g. Critical Leaks"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700 mb-1.5">Provider</label>
+                                    <select
+                                        value={provider}
+                                        onChange={e => setProvider(e.target.value)}
+                                        className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all bg-white"
+                                    >
+                                        <option value="webhook">Webhook</option>
+                                        <option value="email">Email</option>
+                                        <option value="dingtalk">DingTalk</option>
+                                        <option value="feishu">Feishu</option>
+                                        <option value="wecom">WeCom</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div className="flex items-center p-4 bg-gray-50 rounded-lg border border-gray-100">
+                                <div className="flex items-center h-5">
+                                    <input
+                                        type="checkbox"
+                                        checked={enabled}
+                                        onChange={e => setEnabled(e.target.checked)}
+                                        className="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                                    />
+                                </div>
+                                <div className="ml-3">
+                                    <label className="text-sm font-medium text-gray-900">Enable this alert</label>
+                                    <p className="text-xs text-gray-500">Temporarily disable without deleting configuration</p>
+                                </div>
+                            </div>
+
+                            <div className="border-t border-gray-100 pt-6">
+                                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                                    <span className="w-1 h-6 bg-indigo-500 rounded-full mr-3"></span>
+                                    Configuration
+                                </h3>
+                                {renderConfigFields()}
+                            </div>
+
+                            <div className="border-t border-gray-100 pt-6">
+                                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                                    <span className="w-1 h-6 bg-indigo-500 rounded-full mr-3"></span>
+                                    Filters
+                                </h3>
+
+                                <div className="space-y-4">
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">Severity Levels</label>
+                                        <div className="flex flex-wrap gap-2">
+                                            {['critical', 'high', 'medium', 'low'].map(sev => (
+                                                <button
+                                                    key={sev}
+                                                    onClick={() => {
+                                                        const current = filters.severities || [];
+                                                        const next = current.includes(sev)
+                                                            ? current.filter((s: string) => s !== sev)
+                                                            : [...current, sev];
+                                                        setFilters({ ...filters, severities: next });
+                                                    }}
+                                                    className={`px-4 py-1.5 rounded-full text-sm font-medium border transition-all ${(filters.severities || []).includes(sev)
+                                                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                                                        : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                                                        }`}
+                                                >
+                                                    {sev.charAt(0).toUpperCase() + sev.slice(1)}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <label className="block text-sm font-medium text-gray-700 mb-2">Target Organizations</label>
+                                        <div className="border border-gray-200 rounded-lg overflow-hidden">
+                                            <select
+                                                multiple
+                                                value={(filters.org_ids || []).map(String)}
+                                                onChange={e => {
+                                                    const selected = Array.from(e.target.selectedOptions, option => parseInt(option.value));
+                                                    setFilters({ ...filters, org_ids: selected });
+                                                }}
+                                                className="w-full p-2 h-32 focus:outline-none text-sm"
+                                            >
+                                                {organizations.map(org => (
+                                                    <option key={org.id} value={org.id} className="p-2 hover:bg-indigo-50 cursor-pointer rounded">
+                                                        {org.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+                                        <p className="text-xs text-gray-500 mt-1.5 flex items-center">
+                                            <span className="bg-gray-100 px-1.5 py-0.5 rounded text-gray-600 font-mono mr-1">Ctrl</span>
+                                            or
+                                            <span className="bg-gray-100 px-1.5 py-0.5 rounded text-gray-600 font-mono mx-1">Cmd</span>
+                                            to select multiple
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className="border-t border-gray-100 pt-6">
+                                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                                    <span className="w-1 h-6 bg-indigo-500 rounded-full mr-3"></span>
+                                    Custom Template
+                                </h3>
+                                <textarea
+                                    value={template}
+                                    onChange={e => setTemplate(e.target.value)}
+                                    rows={5}
+                                    className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none font-mono text-sm transition-all"
+                                    placeholder="Enter Jinja2 template..."
+                                />
+                            </div>
+                        </div>
+
+                        {/* Footer */}
+                        <div className="p-6 border-t border-gray-100 bg-gray-50/50 flex justify-between items-center">
+                            <button
+                                onClick={handleTest}
+                                className="px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 hover:border-gray-300 font-medium transition-all flex items-center shadow-sm"
+                            >
+                                <Play className="w-4 h-4 mr-2 text-indigo-600" /> Test Alert
+                            </button>
+                            <div className="flex space-x-3">
+                                <button
+                                    onClick={() => setShowModal(false)}
+                                    className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg font-medium transition-colors"
+                                >
+                                    Cancel
+                                </button>
+                                <button
+                                    onClick={handleSave}
+                                    className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium shadow-sm shadow-indigo-200 transition-all transform active:scale-95"
+                                >
+                                    Save Configuration
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}

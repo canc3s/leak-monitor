@@ -1,12 +1,15 @@
 import { NavLink } from 'react-router-dom';
-import { LayoutDashboard, ShieldAlert, Activity, Settings } from 'lucide-react';
+import { LayoutDashboard, ShieldAlert, Activity, Settings, Building, Bell, FileText } from 'lucide-react';
 import { motion } from 'framer-motion';
 import clsx from 'clsx';
 
 const Sidebar = () => {
     const links = [
         { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
+        { to: '/findings', icon: FileText, label: 'Findings' },
         { to: '/rules', icon: ShieldAlert, label: 'Rules' },
+        { to: '/organizations', icon: Building, label: 'Organizations' },
+        { to: '/alerts', icon: Bell, label: 'Alerts' },
         { to: '/settings', icon: Settings, label: 'Settings' },
     ];
 

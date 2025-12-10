@@ -97,7 +97,7 @@ class TelegramMonitor(BaseMonitor):
             if content:
                 matches = self.matcher.match(content)
                 if matches:
-                    await self._report_findings(event, matches, "text", source_url)
+                    await self._report_findings(event, matches, "text", source_url, content=content)
 
             # 2. Check Images (OCR)
             if HAS_OCR and event.message.photo:
@@ -112,7 +112,7 @@ class TelegramMonitor(BaseMonitor):
                         if text:
                             matches = self.matcher.match(text)
                             if matches:
-                                await self._report_findings(event, matches, "image-ocr", source_url)
+                                await self._report_findings(event, matches, "image-ocr", source_url, content=text)
                     finally:
                         # Cleanup
                         if os.path.exists(path):
@@ -121,9 +121,15 @@ class TelegramMonitor(BaseMonitor):
         except Exception as e:
             print(f"Error processing Telegram message: {e}")
 
-    async def _report_findings(self, event, matches, source_type, url):
+    async def _report_findings(self, event, matches, source_type, url, content: str = ""):
         from app.db.session import AsyncSessionLocal
         from app.db.crud import create_finding
+        from app.core.state import state
+        
+        # Match Organization
+        organization_id = None
+        if state.organization_matcher and content:
+            organization_id = state.organization_matcher.match(content)
         
         async with AsyncSessionLocal() as session:
             for match in matches:
@@ -134,7 +140,8 @@ class TelegramMonitor(BaseMonitor):
                     "match_content": match['match'],
                     "file_path": f"Telegram {source_type}",
                     "url": url,
-                    "source": "telegram"
+                    "source": "telegram",
+                    "organization_id": organization_id
                 }
                 
                 new_finding = await create_finding(session, finding_data)
@@ -144,6 +151,17 @@ class TelegramMonitor(BaseMonitor):
                     print(f"Source: {url}")
                     print(f"Rule: {match['rule_id']}")
                     print("-" * 30)
+
+                    # Trigger Alerts
+                    if state.alert_manager:
+                        org_name = "Unknown"
+                        if organization_id:
+                            from app.models.organization import OrganizationModel
+                            org = await session.get(OrganizationModel, organization_id)
+                            if org:
+                                org_name = org.name
+                        
+                        await state.alert_manager.process_finding(new_finding, org_name)
             
             try:
                 await session.commit()

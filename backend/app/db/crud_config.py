@@ -1,7 +1,7 @@
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, delete
-from app.models.config import GitHubConfigModel, TelegramConfigModel
-from app.schemas.config import GitHubConfigCreate, TelegramConfigCreate
+from app.models.config import GitHubConfigModel, TelegramConfigModel, GitLabTokenModel, GitLabSettingsModel
+from app.schemas.config import GitHubConfigCreate, TelegramConfigCreate, GitLabTokenCreate, GitLabSettingsCreate
 from typing import List, Optional
 
 # --- GitHub ---
@@ -46,4 +46,46 @@ async def create_or_update_telegram_config(session: AsyncSession, config: Telegr
 
 async def get_telegram_config(session: AsyncSession) -> Optional[TelegramConfigModel]:
     result = await session.execute(select(TelegramConfigModel).limit(1))
+    return result.scalar_one_or_none()
+
+# --- GitLab ---
+async def create_gitlab_token(session: AsyncSession, config: GitLabTokenCreate) -> GitLabTokenModel:
+    db_config = GitLabTokenModel(**config.dict())
+    session.add(db_config)
+    await session.commit()
+    await session.refresh(db_config)
+    return db_config
+
+async def get_gitlab_tokens(session: AsyncSession) -> List[GitLabTokenModel]:
+    result = await session.execute(select(GitLabTokenModel))
+    return result.scalars().all()
+
+async def get_active_gitlab_tokens(session: AsyncSession) -> List[GitLabTokenModel]:
+    result = await session.execute(select(GitLabTokenModel).where(GitLabTokenModel.is_active == True))
+    return result.scalars().all()
+
+async def delete_gitlab_token(session: AsyncSession, token_id: int):
+    stmt = delete(GitLabTokenModel).where(GitLabTokenModel.id == token_id)
+    await session.execute(stmt)
+    await session.commit()
+
+async def create_or_update_gitlab_settings(session: AsyncSession, config: GitLabSettingsCreate) -> GitLabSettingsModel:
+    result = await session.execute(select(GitLabSettingsModel).limit(1))
+    existing = result.scalar_one_or_none()
+    
+    if existing:
+        for key, value in config.dict().items():
+            setattr(existing, key, value)
+        await session.commit()
+        await session.refresh(existing)
+        return existing
+    else:
+        db_config = GitLabSettingsModel(**config.dict())
+        session.add(db_config)
+        await session.commit()
+        await session.refresh(db_config)
+        return db_config
+
+async def get_gitlab_settings(session: AsyncSession) -> Optional[GitLabSettingsModel]:
+    result = await session.execute(select(GitLabSettingsModel).limit(1))
     return result.scalar_one_or_none()

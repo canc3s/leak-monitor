@@ -4,6 +4,7 @@ from app.db.session import get_db
 from app.schemas.config import GitHubConfig, GitHubConfigCreate, TelegramConfig, TelegramConfigCreate
 from app.db import crud_config
 from typing import List
+from datetime import datetime
 
 router = APIRouter()
 
@@ -31,4 +32,35 @@ async def get_telegram_config(db: AsyncSession = Depends(get_db)):
     config = await crud_config.get_telegram_config(db)
     if not config:
         raise HTTPException(status_code=404, detail="Telegram config not set")
+    return config
+
+# --- GitLab ---
+from app.schemas.config import GitLabToken, GitLabTokenCreate, GitLabSettings, GitLabSettingsCreate
+
+@router.post("/gitlab/tokens", response_model=GitLabToken)
+async def add_gitlab_token(config: GitLabTokenCreate, db: AsyncSession = Depends(get_db)):
+    return await crud_config.create_gitlab_token(db, config)
+
+@router.get("/gitlab/tokens", response_model=List[GitLabToken])
+async def list_gitlab_tokens(db: AsyncSession = Depends(get_db)):
+    return await crud_config.get_gitlab_tokens(db)
+
+@router.delete("/gitlab/tokens/{token_id}")
+async def delete_gitlab_token(token_id: int, db: AsyncSession = Depends(get_db)):
+    await crud_config.delete_gitlab_token(db, token_id)
+    return {"message": "Token deleted"}
+
+@router.post("/gitlab/settings", response_model=GitLabSettings)
+async def update_gitlab_settings(config: GitLabSettingsCreate, db: AsyncSession = Depends(get_db)):
+    return await crud_config.create_or_update_gitlab_settings(db, config)
+
+@router.get("/gitlab/settings", response_model=GitLabSettings)
+async def get_gitlab_settings(db: AsyncSession = Depends(get_db)):
+    config = await crud_config.get_gitlab_settings(db)
+    if not config:
+        return GitLabSettings(
+            id=0,
+            url="https://gitlab.com",
+            is_active=True
+        )
     return config

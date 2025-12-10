@@ -16,7 +16,7 @@ const MonitorRow: React.FC<MonitorProps> = ({ name, type, status, onUpdate }) =>
     const handleToggle = async () => {
         const action = isRunning ? 'stop' : 'start';
         try {
-            await axios.post(`http://localhost:8000/control/${type}/${action}`);
+            await axios.post(`/api/control/${type}/${action}`);
             onUpdate();
         } catch (e) {
             console.error(e);

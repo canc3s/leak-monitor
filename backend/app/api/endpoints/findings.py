@@ -21,7 +21,9 @@ async def get_findings(
     rule_id: Optional[str] = None,
     db: AsyncSession = Depends(get_db)
 ):
+    print("DEBUG: Entering get_findings")
     query = select(FindingModel).order_by(FindingModel.timestamp.desc())
+    print("DEBUG: Query constructed")
     
     if rule_id:
         query = query.where(FindingModel.rule_id == rule_id)
@@ -45,8 +47,11 @@ async def get_findings(
     # For now, let's just return the paginated results
     
     query = query.offset(skip).limit(limit)
+    print("DEBUG: Executing query")
     result = await db.execute(query)
+    print("DEBUG: Query executed")
     findings = result.scalars().all()
+    print(f"DEBUG: Found {len(findings)} findings")
     
     return [{
         "id": f.id,
@@ -58,7 +63,8 @@ async def get_findings(
         "url": f.url,
         "timestamp": f.timestamp,
         "source": f.source,
-        "status": f.status
+        "status": f.status,
+        "organization_id": f.organization_id
     } for f in findings]
 
 @router.get("/stats")
@@ -67,6 +73,43 @@ async def get_findings_stats(db: AsyncSession = Depends(get_db)):
     result = await db.execute(query)
     stats = result.all()
     return [{"rule_id": s.rule_id, "count": s.count} for s in stats]
+
+@router.get("/stats/organizations")
+async def get_organization_stats(db: AsyncSession = Depends(get_db)):
+    # Join with OrganizationModel to get names if needed, but for now just IDs is fine or we can do a join
+    # Let's do a join to get names
+    from app.models.organization import OrganizationModel
+    
+    query = select(
+        OrganizationModel.name, 
+        func.count(FindingModel.id).label("count")
+    ).join(
+        OrganizationModel, 
+        FindingModel.organization_id == OrganizationModel.id
+    ).group_by(
+        OrganizationModel.name
+    ).order_by(
+        func.count(FindingModel.id).desc()
+    )
+    
+    result = await db.execute(query)
+    stats = result.all()
+    return [{"name": s.name, "count": s.count} for s in stats]
+
+@router.get("/stats/sources")
+async def get_source_stats(db: AsyncSession = Depends(get_db)):
+    query = select(
+        FindingModel.source, 
+        func.count(FindingModel.id).label("count")
+    ).group_by(
+        FindingModel.source
+    ).order_by(
+        func.count(FindingModel.id).desc()
+    )
+    
+    result = await db.execute(query)
+    stats = result.all()
+    return [{"source": s.source, "count": s.count} for s in stats]
 
 class FindingUpdate(BaseModel):
     status: str

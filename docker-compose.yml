@@ -1,8 +1,8 @@
-version: '3.8'
+# version: '3.8'
 
 services:
   db:
-    image: registry.nevis.sina.com.cn/golden-image/mysql@sha256:3359f35337c55e66b0430a769fae0d270d2f978a96abe03eb7be347bde54c7f6
+    image: mysql:8.0
     container_name: leak_monitor_db
     restart: always
     environment:
@@ -14,6 +14,33 @@ services:
       - "3306:3306"
     volumes:
       - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    container_name: leak_monitor_backend
+    restart: always
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: mysql+aiomysql://leakuser:leakpassword@db:3306/leak_monitor
+      # Add other config vars here if needed
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: ./frontend
+    container_name: leak_monitor_frontend
+    restart: always
+    depends_on:
+      - backend
+    ports:
+      - "80:80"
 
 volumes:
   db_data:

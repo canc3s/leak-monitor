@@ -40,7 +40,9 @@ class PastebinMonitor(BaseMonitor):
 
         async with aiohttp.ClientSession(headers=headers) as session:
             try:
+                print(f"Pastebin Monitor: Fetching {self.archive_url}...")
                 async with session.get(self.archive_url) as resp:
+                    print(f"Pastebin Monitor: Response Status: {resp.status}")
                     if resp.status != 200:
                         print(f"Pastebin Monitor: Failed to fetch archive ({resp.status})")
                         return
@@ -50,6 +52,7 @@ class PastebinMonitor(BaseMonitor):
                     # Offload HTML parsing to thread pool
                     loop = asyncio.get_event_loop()
                     new_pastes = await loop.run_in_executor(None, self._parse_html_sync, html)
+                    print(f"Pastebin Monitor: Found {len(new_pastes)} pastes.")
                     
                     # Process new pastes
                     for paste_id in new_pastes:
@@ -114,14 +117,20 @@ class PastebinMonitor(BaseMonitor):
                 matches = await loop.run_in_executor(None, self.matcher.match, content)
                 
                 if matches:
-                    await self._report_findings(paste_id, matches)
+                    await self._report_findings(paste_id, matches, content=content)
                     
         except Exception as e:
             print(f"Failed to process paste {paste_id}: {e}")
 
-    async def _report_findings(self, paste_id, matches):
+    async def _report_findings(self, paste_id, matches, content: str = ""):
         from app.db.session import AsyncSessionLocal
         from app.db.crud import create_finding
+        from app.core.state import state
+        
+        # Match Organization
+        organization_id = None
+        if state.organization_matcher and content:
+            organization_id = state.organization_matcher.match(content)
         
         async with AsyncSessionLocal() as session:
             for match in matches:
@@ -132,7 +141,8 @@ class PastebinMonitor(BaseMonitor):
                     "match_content": match['match'],
                     "file_path": f"Paste {paste_id}",
                     "url": f"https://pastebin.com/{paste_id}",
-                    "source": "pastebin"
+                    "source": "pastebin",
+                    "organization_id": organization_id
                 }
                 
                 new_finding = await create_finding(session, finding_data)
@@ -142,6 +152,17 @@ class PastebinMonitor(BaseMonitor):
                     print(f"ID: {paste_id}")
                     print(f"Rule: {match['rule_id']}")
                     print("-" * 30)
+
+                    # Trigger Alerts
+                    if state.alert_manager:
+                        org_name = "Unknown"
+                        if organization_id:
+                            from app.models.organization import OrganizationModel
+                            org = await session.get(OrganizationModel, organization_id)
+                            if org:
+                                org_name = org.name
+                        
+                        await state.alert_manager.process_finding(new_finding, org_name)
             
             try:
                 await session.commit()

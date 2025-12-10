@@ -35,3 +35,36 @@ class TelegramConfig(TelegramConfigBase):
 
     class Config:
         from_attributes = True
+
+    class Config:
+        from_attributes = True
+
+# GitLab Tokens
+class GitLabTokenBase(BaseModel):
+    token: str
+    description: Optional[str] = None
+    is_active: bool = True
+
+class GitLabTokenCreate(GitLabTokenBase):
+    pass
+
+class GitLabToken(GitLabTokenBase):
+    id: int
+    created_at: datetime
+
+    class Config:
+        from_attributes = True
+
+# GitLab Settings
+class GitLabSettingsBase(BaseModel):
+    url: str = "https://gitlab.com"
+    is_active: bool = True
+
+class GitLabSettingsCreate(GitLabSettingsBase):
+    pass
+
+class GitLabSettings(GitLabSettingsBase):
+    id: int
+
+    class Config:
+        from_attributes = True
