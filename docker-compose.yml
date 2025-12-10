@@ -2,7 +2,7 @@
 
 services:
   db:
-    image: mysql:8.0
+    image: registry.nevis.sina.com.cn/golden-image/mysql:9.5.0
     container_name: leak_monitor_db
     restart: always
     environment:
