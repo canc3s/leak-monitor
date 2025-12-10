@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Search, Filter, ChevronLeft, ChevronRight, Eye, X, Copy, Check, FileText } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, Eye, X, Copy, Check, FileText } from 'lucide-react';
 
 interface Finding {
     id: number;

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { Plus, Edit2, Trash2, X, Building, Search } from 'lucide-react';
+import { Plus, Edit2, Trash2, X, Building } from 'lucide-react';
 
 interface Organization {
     id: number;

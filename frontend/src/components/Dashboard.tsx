@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Activity, Shield, Box, AlertTriangle, CheckCircle, XCircle, Play, Square, Server, Database, Search, Gitlab, Github, Send, Package, Layers, FileText } from 'lucide-react';
+import { Activity, Shield, AlertTriangle, Play, Square, Gitlab, Github, Send, Package, Layers, FileText, Search } from 'lucide-react';
 
 interface Status {
     message: string;

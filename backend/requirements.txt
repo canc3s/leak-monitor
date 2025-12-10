@@ -13,8 +13,9 @@ tomli
 aiomysql
 cryptography
 PyMySQL
-PyMySQL
 feedparser
 aiohttp
 beautifulsoup4
 jinja2
+httpx
+telethon

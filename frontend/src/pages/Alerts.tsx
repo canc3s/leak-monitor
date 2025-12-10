@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Plus, Trash2, Edit2, Bell, Play } from 'lucide-react';
 
@@ -17,15 +17,12 @@ interface Organization {
     name: string;
 }
 
-interface Rule {
-    id: string;
-    description: string;
-}
+
 
 export default function Alerts() {
     const [alerts, setAlerts] = useState<AlertConfig[]>([]);
     const [organizations, setOrganizations] = useState<Organization[]>([]);
-    const [rules, setRules] = useState<Rule[]>([]);
+
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
     const [editingAlert, setEditingAlert] = useState<AlertConfig | null>(null);
@@ -44,14 +41,14 @@ export default function Alerts() {
 
     const fetchData = async () => {
         try {
-            const [alertsRes, orgsRes, rulesRes] = await Promise.all([
+            const [alertsRes, orgsRes] = await Promise.all([
                 axios.get('/api/alerts/'),
                 axios.get('/api/organizations/'),
-                axios.get('/api/rules/')
+                // axios.get('/api/rules/') // Rules not used in UI yet
             ]);
             setAlerts(alertsRes.data);
             setOrganizations(orgsRes.data);
-            setRules(rulesRes.data);
+
         } catch (error) {
             console.error('Failed to fetch data', error);
         } finally {

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Plus, Trash2, Key, Send, Save, CheckCircle, Gitlab, Github } from 'lucide-react';
+import { Plus, Trash2, Send, Save, CheckCircle, Gitlab, Github } from 'lucide-react';
 
 interface GitHubConfig {
     id: number;
