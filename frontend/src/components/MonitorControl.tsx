@@ -1,6 +1,7 @@
 import React from 'react';
 import axios from 'axios';
 import { Play, Square, Github, Send } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 
 interface MonitorProps {
     name: string;
@@ -10,6 +11,7 @@ interface MonitorProps {
 }
 
 const MonitorRow: React.FC<MonitorProps> = ({ name, type, status, onUpdate }) => {
+    const { t } = useI18n();
     const isRunning = status === 'running';
     const Icon = type === 'github' ? Github : Send;
 
@@ -20,7 +22,7 @@ const MonitorRow: React.FC<MonitorProps> = ({ name, type, status, onUpdate }) =>
             onUpdate();
         } catch (e) {
             console.error(e);
-            alert(`Failed to ${action} ${name}`);
+            alert(`${t('failedToSaveAlert')} ${action} ${name}`);
         }
     };
 
@@ -48,7 +50,7 @@ const MonitorRow: React.FC<MonitorProps> = ({ name, type, status, onUpdate }) =>
                     }`}
             >
                 {isRunning ? <Square className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />}
-                <span>{isRunning ? 'Stop' : 'Start'}</span>
+                <span>{isRunning ? t('stop') : t('start')}</span>
             </button>
         </div>
     );

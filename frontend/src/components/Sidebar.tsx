@@ -2,15 +2,19 @@ import { NavLink } from 'react-router-dom';
 import { LayoutDashboard, ShieldAlert, Activity, Settings, Building, Bell, FileText } from 'lucide-react';
 import { motion } from 'framer-motion';
 import clsx from 'clsx';
+import { useI18n } from '../i18n/I18nContext';
+import { LanguageSwitcher } from '../i18n/LanguageSwitcher';
 
 const Sidebar = () => {
+    const { t } = useI18n();
+    
     const links = [
-        { to: '/', icon: LayoutDashboard, label: 'Dashboard' },
-        { to: '/findings', icon: FileText, label: 'Findings' },
-        { to: '/rules', icon: ShieldAlert, label: 'Rules' },
-        { to: '/organizations', icon: Building, label: 'Organizations' },
-        { to: '/alerts', icon: Bell, label: 'Alerts' },
-        { to: '/settings', icon: Settings, label: 'Settings' },
+        { to: '/', icon: LayoutDashboard, label: t('dashboard') },
+        { to: '/findings', icon: FileText, label: t('findings') },
+        { to: '/rules', icon: ShieldAlert, label: t('rules') },
+        { to: '/organizations', icon: Building, label: t('organizations') },
+        { to: '/alerts', icon: Bell, label: t('alerts') },
+        { to: '/settings', icon: Settings, label: t('settings') },
     ];
 
     return (
@@ -50,12 +54,13 @@ const Sidebar = () => {
                 ))}
             </nav>
 
-            <div className="p-4 border-t border-slate-200">
+            <div className="p-4 border-t border-slate-200 space-y-4">
+                <LanguageSwitcher />
                 <div className="p-4 rounded-lg bg-slate-50 border border-slate-200">
-                    <p className="text-xs text-slate-500 mb-2">System Status</p>
+                    <p className="text-xs text-slate-500 mb-2">{t('systemStatus')}</p>
                     <div className="flex items-center space-x-2">
                         <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                        <span className="text-sm text-slate-600">Operational</span>
+                        <span className="text-sm text-slate-600">{t('operational')}</span>
                     </div>
                 </div>
             </div>

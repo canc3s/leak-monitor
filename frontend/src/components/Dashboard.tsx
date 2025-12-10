@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { Activity, Shield, AlertTriangle, Play, Square, Gitlab, Github, Send, Package, Layers, FileText, Search } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 
 interface Status {
     message: string;
@@ -33,6 +34,7 @@ interface ScanHistory {
 }
 
 const Dashboard: React.FC = () => {
+    const { t } = useI18n();
     const [status, setStatus] = useState<Status | null>(null);
     const [ruleStats, setRuleStats] = useState<RuleStat[]>([]);
     const [sourceStats, setSourceStats] = useState<SourceStat[]>([]);
@@ -84,19 +86,19 @@ const Dashboard: React.FC = () => {
         }
     };
 
-    if (loading) return <div className="p-8 text-center text-gray-500">Loading dashboard...</div>;
+    if (loading) return <div className="p-8 text-center text-gray-500">{t('loadingDashboard')}</div>;
 
     return (
         <div className="p-6 max-w-7xl mx-auto space-y-8">
             {/* Header */}
             <div className="flex justify-between items-center">
                 <div>
-                    <h1 className="text-3xl font-bold text-gray-900">Dashboard</h1>
-                    <p className="text-gray-500 mt-1">System overview and real-time statistics</p>
+                    <h1 className="text-3xl font-bold text-gray-900">{t('dashboardTitle')}</h1>
+                    <p className="text-gray-500 mt-1">{t('realTimeLeakMonitoringOverview')}</p>
                 </div>
                 <div className="flex items-center space-x-2 bg-white px-4 py-2 rounded-full shadow-sm border border-gray-200">
                     <div className={`w-3 h-3 rounded-full ${status ? 'bg-green-500 animate-pulse' : 'bg-red-500'}`}></div>
-                    <span className="text-sm font-medium text-gray-700">{status ? 'System Online' : 'System Offline'}</span>
+                    <span className="text-sm font-medium text-gray-700">{status ? t('systemOnline') : t('systemOffline')}</span>
                 </div>
             </div>
 
@@ -160,13 +162,13 @@ const Dashboard: React.FC = () => {
                             <div className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 ${monitor.status === 'running' ? 'bg-green-50 text-green-700 border border-green-100' : 'bg-gray-50 text-gray-500 border border-gray-100'
                                 }`}>
                                 <div className={`w-1.5 h-1.5 rounded-full ${monitor.status === 'running' ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`}></div>
-                                {monitor.status === 'running' ? 'ON' : 'OFF'}
+                                        {monitor.status === 'running' ? t('on') : t('off')}
                             </div>
                         </div>
                         <div className="flex justify-between items-end">
                             <div>
-                                <span className="block text-xs text-gray-400 font-medium uppercase tracking-wider mb-0.5">Monitor</span>
-                                <span className="font-bold text-gray-900 text-lg">{monitor.name}</span>
+                                <span className="block text-xs text-gray-400 font-medium uppercase tracking-wider mb-0.5">{t('monitorLabel')}</span>
+                                <span className="font-bold text-gray-900 text-lg">{t(monitor.id)}</span>
                             </div>
                             <button
                                 onClick={() => toggleMonitor(monitor.id, monitor.status || 'stopped')}
@@ -174,7 +176,7 @@ const Dashboard: React.FC = () => {
                                     ? 'text-red-500 hover:bg-red-50 hover:text-red-600'
                                     : 'text-green-500 hover:bg-green-50 hover:text-green-600'
                                     }`}
-                                title={monitor.status === 'running' ? 'Stop Monitor' : 'Start Monitor'}
+                                title={monitor.status === 'running' ? t('stopMonitor') : t('startMonitor')}
                             >
                                 {monitor.status === 'running' ? <Square className="w-4 h-4 fill-current" /> : <Play className="w-4 h-4 fill-current" />}
                             </button>
@@ -189,17 +191,17 @@ const Dashboard: React.FC = () => {
                 <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200 lg:col-span-2">
                     <h2 className="text-lg font-bold text-gray-900 mb-6 flex items-center">
                         <Shield className="w-5 h-5 mr-2 text-indigo-600" />
-                        Leaks by Source
+                        {t('leaksBySource')}
                     </h2>
                     <div className="space-y-4">
                         {sourceStats.length === 0 ? (
-                            <div className="text-center text-gray-500 py-8">No source data available</div>
+                            <div className="text-center text-gray-500 py-8">{t('noSourceData')}</div>
                         ) : (
                             sourceStats.map((stat, index) => (
                                 <div key={index} className="relative">
                                     <div className="flex justify-between text-sm mb-1">
                                         <span className="font-medium text-gray-700 capitalize">{stat.source}</span>
-                                        <span className="text-gray-500">{stat.count} findings</span>
+                                        <span className="text-gray-500">{stat.count} {t('findingsLabel')}</span>
                                     </div>
                                     <div className="w-full bg-gray-100 rounded-full h-2.5 overflow-hidden">
                                         <div
@@ -224,7 +226,7 @@ const Dashboard: React.FC = () => {
                 <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-200">
                     <h2 className="text-lg font-bold text-gray-900 mb-6 flex items-center">
                         <AlertTriangle className="w-5 h-5 mr-2 text-orange-500" />
-                        Top Rules Triggered
+                        {t('topRulesTriggered')}
                     </h2>
                     <div className="space-y-3">
                         {ruleStats.slice(0, 6).map((stat, index) => (
@@ -238,7 +240,7 @@ const Dashboard: React.FC = () => {
                             </div>
                         ))}
                         {ruleStats.length === 0 && (
-                            <div className="text-center text-gray-500 py-8">No rule statistics available</div>
+                            <div className="text-center text-gray-500 py-8">{t('noRuleStats')}</div>
                         )}
                     </div>
                 </div>
@@ -250,9 +252,9 @@ const Dashboard: React.FC = () => {
                 <div className="absolute right-0 top-0 bottom-0 w-20 bg-gradient-to-l from-white to-transparent z-10 pointer-events-none"></div>
 
                 <div className="flex items-center p-4 gap-4">
-                    <div className="flex items-center text-indigo-600 z-20 bg-white pr-4 border-r border-gray-100">
+                        <div className="flex items-center text-indigo-600 z-20 bg-white pr-4 border-r border-gray-100">
                         <Activity className="w-5 h-5 mr-2 animate-pulse" />
-                        <span className="font-bold whitespace-nowrap">Live Scans</span>
+                        <span className="font-bold whitespace-nowrap">{t('liveScans')}</span>
                     </div>
 
                     {/* Integrated Search */}
@@ -260,7 +262,7 @@ const Dashboard: React.FC = () => {
                         <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
                         <input
                             type="text"
-                            placeholder="Filter..."
+                            placeholder={t('filterPlaceholder')}
                             value={scanSearchTerm}
                             onChange={(e) => setScanSearchTerm(e.target.value)}
                             className="pl-8 pr-3 py-1.5 rounded-full border border-gray-200 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 w-32 transition-all focus:w-48"
@@ -284,7 +286,7 @@ const Dashboard: React.FC = () => {
                                 </div>
                             ))}
                             {recentScans.length === 0 && (
-                                <span className="text-gray-400 italic text-sm">Waiting for scan activity...</span>
+                                <span className="text-gray-400 italic text-sm">{t('waitingForScanActivity')}</span>
                             )}
                         </div>
                     </div>

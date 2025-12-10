@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Plus, Edit2, Trash2, X, Building } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 
 interface Organization {
     id: number;
@@ -10,6 +11,7 @@ interface Organization {
 }
 
 const Organizations: React.FC = () => {
+    const { t } = useI18n();
     const [organizations, setOrganizations] = useState<Organization[]>([]);
     const [currentOrg, setCurrentOrg] = useState<Partial<Organization>>({});
     const [isModalOpen, setIsModalOpen] = useState(false);
@@ -46,19 +48,19 @@ const Organizations: React.FC = () => {
             closeModal();
         } catch (error) {
             console.error('Failed to save organization:', error);
-            alert('Failed to save organization');
+            alert(t('failedToSaveOrganization'));
         }
     };
 
     const handleDelete = async (id: number) => {
-        if (!confirm('Are you sure you want to delete this organization?')) return;
+        if (!confirm(t('areYouSureYouWantToDeleteThisOrganization'))) return;
 
         try {
             await axios.delete(`/api/organizations/${id}`);
             fetchOrganizations();
         } catch (error) {
             console.error('Failed to delete:', error);
-            alert('Failed to delete organization');
+            alert(t('failedToDeleteOrganization'));
         }
     };
 
@@ -80,7 +82,7 @@ const Organizations: React.FC = () => {
     };
 
     if (isLoading) {
-        return <div className="p-8 text-center text-gray-500">Loading organizations...</div>;
+        return <div className="p-8 text-center text-gray-500">{t('loading')}</div>;
     }
 
     return (
@@ -89,16 +91,16 @@ const Organizations: React.FC = () => {
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
                         <Building className="w-8 h-8 text-indigo-600" />
-                        Organizations
+                        {t('organizationsTitle')}
                     </h1>
-                    <p className="text-gray-500 mt-1">Manage organization definitions for monitoring.</p>
+                    <p className="text-gray-500 mt-1">{t('manageOrganizationDefinitionsForMonitoring')}</p>
                 </div>
                 <button
                     onClick={() => openModal()}
                     className="flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
                 >
                     <Plus className="w-4 h-4" />
-                    Add Organization
+                    {t('addOrganization')}
                 </button>
             </div>
 
@@ -106,17 +108,17 @@ const Organizations: React.FC = () => {
                 <table className="min-w-full divide-y divide-gray-200">
                     <thead className="bg-gray-50">
                         <tr>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Pattern (Regex)</th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
-                            <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('name')}</th>
+                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('pattern')}</th>
+                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('description')}</th>
+                            <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">{t('actions')}</th>
                         </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-gray-200">
                         {organizations.length === 0 ? (
                             <tr>
                                 <td colSpan={4} className="px-6 py-12 text-center text-gray-500">
-                                    No organizations found. Click "Add Organization" to create one.
+                                    {t('noOrganizationsFound')}
                                 </td>
                             </tr>
                         ) : (
@@ -162,7 +164,7 @@ const Organizations: React.FC = () => {
                     <div className="bg-white rounded-xl shadow-xl w-full max-w-md overflow-hidden">
                         <div className="p-6 border-b border-gray-100 flex justify-between items-center">
                             <h2 className="text-xl font-bold text-gray-900">
-                                {isEditing ? 'Edit Organization' : 'Add Organization'}
+                                {isEditing ? t('editOrganizationModal') : t('addOrganizationModal')}
                             </h2>
                             <button onClick={closeModal} className="text-gray-400 hover:text-gray-600">
                                 <X className="w-6 h-6" />
@@ -171,7 +173,7 @@ const Organizations: React.FC = () => {
 
                         <form onSubmit={handleSave} className="p-6 space-y-4">
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">{t('name')}</label>
                                 <input
                                     type="text"
                                     required
@@ -183,7 +185,7 @@ const Organizations: React.FC = () => {
                             </div>
 
                             <div>
-                                <label className="block text-sm font-medium text-gray-700 mb-1">Regex Pattern</label>
+                                <label className="block text-sm font-medium text-gray-700 mb-1">{t('pattern')}</label>
                                 <input
                                     type="text"
                                     required
@@ -193,7 +195,7 @@ const Organizations: React.FC = () => {
                                     placeholder="e.g. example\.com|Example Corp"
                                 />
                                 <p className="text-xs text-gray-500 mt-1">
-                                    Case-insensitive regex to match against content.
+                                    {t('caseInsensitiveRegexToMatchAgainstContent')}
                                 </p>
                             </div>
 

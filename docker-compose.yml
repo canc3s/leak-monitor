@@ -10,8 +10,7 @@ services:
       MYSQL_DATABASE: leak_monitor
       MYSQL_USER: leakuser
       MYSQL_PASSWORD: leakpassword
-    ports:
-      - "3306:3306"
+
     volumes:
       - db_data:/var/lib/mysql
     healthcheck:
@@ -30,8 +29,7 @@ services:
     environment:
       DATABASE_URL: mysql+aiomysql://leakuser:leakpassword@db:3306/leak_monitor
       # Add other config vars here if needed
-    ports:
-      - "8000:8000"
+
 
   frontend:
     build: ./frontend

@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle, Activity, Search } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import StatCard from '../components/StatCard';
 import MonitorRow from '../components/MonitorControl';
+import { useI18n } from '../i18n/I18nContext';
 
 interface Status {
     message: string;
@@ -24,6 +25,7 @@ interface Finding {
 }
 
 const Dashboard: React.FC = () => {
+    const { t } = useI18n();
     const [status, setStatus] = useState<Status | null>(null);
     const [findings, setFindings] = useState<Finding[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
@@ -51,54 +53,54 @@ const Dashboard: React.FC = () => {
 
     // Mock Chart Data (Replace with real aggregation later)
     const chartData = [
-        { name: 'Mon', findings: 4 },
-        { name: 'Tue', findings: 3 },
-        { name: 'Wed', findings: 2 },
-        { name: 'Thu', findings: 7 },
-        { name: 'Fri', findings: 5 },
-        { name: 'Sat', findings: 8 },
-        { name: 'Sun', findings: findings.length },
+        { name: t('mon'), findings: 4 },
+        { name: t('tue'), findings: 3 },
+        { name: t('wed'), findings: 2 },
+        { name: t('thu'), findings: 7 },
+        { name: t('fri'), findings: 5 },
+        { name: t('sat'), findings: 8 },
+        { name: t('sun'), findings: findings.length },
     ];
 
-    if (loading) return <div className="flex items-center justify-center h-full text-slate-400">Loading Dashboard...</div>;
+    if (loading) return <div className="flex items-center justify-center h-full text-slate-400">{t('loadingDashboard')}</div>;
 
     return (
         <div className="space-y-8">
             {/* Header */}
             <div className="flex justify-between items-end">
                 <div>
-                    <h1 className="text-3xl font-bold text-slate-900">Dashboard</h1>
-                    <p className="text-slate-500 mt-1">Real-time leak monitoring overview</p>
+                    <h1 className="text-3xl font-bold text-slate-900">{t('dashboardTitle')}</h1>
+                    <p className="text-slate-500 mt-1">{t('realTimeLeakMonitoringOverview')}</p>
                 </div>
                 <div className="flex items-center space-x-2 text-sm text-slate-600 bg-white px-3 py-1 rounded-full border border-slate-200 shadow-sm">
                     <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                    <span>System Online</span>
+                    <span>{t('systemOnline')}</span>
                 </div>
             </div>
 
             {/* Stats Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
                 <StatCard
-                    title="Total Findings"
+                    title={t('totalFindings')}
                     value={findings.length}
                     icon={AlertTriangle}
                     color="indigo"
-                    trend="+12% this week"
+                    trend={`+12% ${t('thisWeek')}`}
                 />
                 <StatCard
-                    title="Active Monitors"
+                    title={t('activeMonitors')}
                     value={status?.monitor_status === 'running' ? 2 : 0}
                     icon={Activity}
                     color="green"
                 />
                 <StatCard
-                    title="Rules Active"
+                    title={t('rulesActive')}
                     value="222"
                     icon={CheckCircle}
                     color="blue"
                 />
                 <StatCard
-                    title="Scanned Items"
+                    title={t('scannedItems')}
                     value="1.2k"
                     icon={Search}
                     color="purple"
@@ -108,7 +110,7 @@ const Dashboard: React.FC = () => {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                 {/* Main Chart */}
                 <div className="lg:col-span-2 glass-card p-6">
-                    <h3 className="text-lg font-semibold text-slate-800 mb-6">Leak Detection Activity</h3>
+                    <h3 className="text-lg font-semibold text-slate-800 mb-6">{t('leakDetectionActivity')}</h3>
                     <div className="h-80 w-full">
                         <ResponsiveContainer width="100%" height="100%">
                             <AreaChart data={chartData}>
@@ -133,16 +135,16 @@ const Dashboard: React.FC = () => {
 
                 {/* Monitor Control */}
                 <div className="glass-card p-6">
-                    <h3 className="text-lg font-semibold text-slate-800 mb-6">Monitor Status</h3>
+                    <h3 className="text-lg font-semibold text-slate-800 mb-6">{t('monitorStatus')}</h3>
                     <div className="space-y-4">
                         <MonitorRow
-                            name="GitHub Scanner"
+                            name={t('githubScanner')}
                             type="github"
                             status={status?.github_monitor || 'stopped'}
                             onUpdate={fetchData}
                         />
                         <MonitorRow
-                            name="Telegram Listener"
+                            name={t('telegramListener')}
                             type="telegram"
                             status={status?.telegram_monitor || 'stopped'}
                             onUpdate={fetchData}
@@ -154,24 +156,24 @@ const Dashboard: React.FC = () => {
             {/* Recent Findings Table */}
             <div className="glass-card overflow-hidden">
                 <div className="p-6 border-b border-slate-100">
-                    <h3 className="text-lg font-semibold text-slate-800">Recent Findings</h3>
+                    <h3 className="text-lg font-semibold text-slate-800">{t('findings')}</h3>
                 </div>
                 <div className="overflow-x-auto">
                     <table className="w-full text-left">
                         <thead className="bg-slate-50 text-slate-500 text-xs uppercase font-medium">
                             <tr>
-                                <th className="px-6 py-4">Severity</th>
-                                <th className="px-6 py-4">Rule ID</th>
-                                <th className="px-6 py-4">Source</th>
-                                <th className="px-6 py-4">Match Content</th>
-                                <th className="px-6 py-4">Action</th>
+                                <th className="px-6 py-4">{t('severity')}</th>
+                                <th className="px-6 py-4">{t('ruleId')}</th>
+                                <th className="px-6 py-4">{t('source')}</th>
+                                <th className="px-6 py-4">{t('match')}</th>
+                                <th className="px-6 py-4">{t('actions')}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
                             {findings.length === 0 ? (
                                 <tr>
                                     <td colSpan={5} className="px-6 py-8 text-center text-slate-500">
-                                        No findings detected yet.
+                                        {t('noFindingsFound')}
                                     </td>
                                 </tr>
                             ) : (
@@ -184,11 +186,11 @@ const Dashboard: React.FC = () => {
                                                     ? 'bg-yellow-50 text-yellow-700 border-yellow-200'
                                                     : 'bg-green-50 text-green-700 border-green-200'
                                                 }`}>
-                                                {finding.severity.toUpperCase()}
+                                                {t(finding.severity)}
                                             </span>
                                         </td>
                                         <td className="px-6 py-4 text-slate-700 font-medium">{finding.rule_id}</td>
-                                        <td className="px-6 py-4 text-slate-500">{finding.source || 'Unknown'}</td>
+                                        <td className="px-6 py-4 text-slate-500">{finding.source ? t(finding.source) : t('unknown')}</td>
                                         <td className="px-6 py-4">
                                             <code className="px-2 py-1 rounded bg-slate-100 border border-slate-200 text-indigo-600 text-xs font-mono">
                                                 {finding.match.substring(0, 30)}{finding.match.length > 30 ? '...' : ''}
@@ -201,7 +203,7 @@ const Dashboard: React.FC = () => {
                                                 rel="noopener noreferrer"
                                                 className="text-sm text-indigo-600 hover:text-indigo-800 hover:underline"
                                             >
-                                                View Source
+                                                {t('viewDetails')}
                                             </a>
                                         </td>
                                     </tr>

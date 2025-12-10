@@ -11,23 +11,23 @@ from app.models.finding import FindingModel
 logger = logging.getLogger(__name__)
 
 DEFAULT_TEMPLATE = """
-🚨 **Leak Detected!** 🚨
+🚨 **检测到泄露！** 🚨
 
-**Rule:** {{ finding.rule_id }}
-**Severity:** {{ finding.severity }}
-**Source:** {{ finding.source }}
-**Organization:** {{ organization_name }}
+**规则：** {{ finding.rule_id }}
+**严重程度：** {{ finding.severity }}
+**来源：** {{ finding.source }}
+**组织：** {{ organization_name }}
 
-**Description:**
+**描述：**
 {{ finding.description }}
 
-**Match:**
+**匹配内容：**
 ```
 {{ finding.match_content }}
 ```
 
-**URL:** {{ finding.url }}
-**File:** {{ finding.file_path }}
+**链接：** {{ finding.url }}
+**文件路径：** {{ finding.file_path }}
 """
 
 class AlertManager:

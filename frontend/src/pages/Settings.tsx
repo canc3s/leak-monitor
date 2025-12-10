@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { Plus, Trash2, Send, Save, CheckCircle, Gitlab, Github } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 
 interface GitHubConfig {
     id: number;
@@ -21,6 +22,7 @@ interface TelegramConfig {
 }
 
 const Settings: React.FC = () => {
+    const { t } = useI18n();
     const [ghTokens, setGhTokens] = useState<GitHubConfig[]>([]);
     const [tgConfig, setTgConfig] = useState<TelegramConfig | null>(null);
     const [loading, setLoading] = useState(true);
@@ -83,17 +85,17 @@ const Settings: React.FC = () => {
             setNewDesc('');
             fetchData();
         } catch (error) {
-            alert('Failed to add token');
+            alert(t('failedToAddToken'));
         }
     };
 
     const deleteGitHubToken = async (id: number) => {
-        if (!confirm('Are you sure?')) return;
+        if (!confirm(t('areYouSure'))) return;
         try {
             await axios.delete(`/api/config/github/${id}`);
             fetchData();
         } catch (error) {
-            alert('Failed to delete token');
+            alert(t('failedToDeleteToken'));
         }
     };
 
@@ -105,10 +107,10 @@ const Settings: React.FC = () => {
                 phone_number: tgPhone,
                 is_active: true
             });
-            alert('Telegram config saved!');
+            alert(t('telegramConfigSaved'));
             fetchData();
         } catch (error) {
-            alert('Failed to save Telegram config');
+            alert(t('failedToSaveTelegramConfig'));
         }
     };
 
@@ -118,9 +120,9 @@ const Settings: React.FC = () => {
                 url: glSettings.url,
                 is_active: true
             });
-            alert('GitLab settings saved!');
+            alert(t('gitlabSettingsSaved'));
         } catch (error) {
-            alert('Failed to save GitLab settings');
+            alert(t('failedToSaveGitlabSettings'));
         }
     };
 
@@ -136,27 +138,27 @@ const Settings: React.FC = () => {
             setNewGlDesc('');
             fetchData();
         } catch (error) {
-            alert('Failed to add GitLab token');
+            alert(t('failedToAddGitlabToken'));
         }
     };
 
     const deleteGitLabToken = async (id: number) => {
-        if (!confirm('Are you sure?')) return;
+        if (!confirm(t('areYouSure'))) return;
         try {
             await axios.delete(`/api/config/gitlab/tokens/${id}`);
             fetchData();
         } catch (error) {
-            alert('Failed to delete GitLab token');
+            alert(t('failedToDeleteGitlabToken'));
         }
     };
 
-    if (loading) return <div className="text-slate-500">Loading settings...</div>;
+    if (loading) return <div className="text-slate-500">{t('loadingSettings')}</div>;
 
     return (
         <div className="space-y-8">
             <div>
-                <h1 className="text-3xl font-bold text-slate-900">Settings</h1>
-                <p className="text-slate-500 mt-1">Manage API keys and system configurations</p>
+                <h1 className="text-3xl font-bold text-slate-900">{t('settingsTitle')}</h1>
+                <p className="text-slate-500 mt-1">{t('manageApiKeysAndSystemConfigurations')}</p>
             </div>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
@@ -167,7 +169,7 @@ const Settings: React.FC = () => {
                             <div className="p-2 bg-slate-900 rounded-lg">
                                 <Github className="w-5 h-5 text-white" />
                             </div>
-                            <h2 className="text-lg font-semibold text-slate-900">GitHub Tokens</h2>
+                            <h2 className="text-lg font-semibold text-slate-900">{t('gitHubTokens')}</h2>
                         </div>
 
                         <div className="space-y-4 mb-6">
@@ -177,11 +179,11 @@ const Settings: React.FC = () => {
                                         <div className="font-mono text-sm text-slate-700 truncate w-48">
                                             {token.token.substring(0, 8)}...{token.token.substring(token.token.length - 4)}
                                         </div>
-                                        <div className="text-xs text-slate-500">{token.description || 'No description'}</div>
+                                        <div className="text-xs text-slate-500">{token.description || t('noDescription')}</div>
                                     </div>
                                     <div className="flex items-center space-x-4">
                                         <div className="text-right">
-                                            <div className="text-xs text-slate-400">Rate Limit</div>
+                                            <div className="text-xs text-slate-400">{t('rateLimit')}</div>
                                             <div className={`text-sm font-medium ${token.rate_limit_remaining < 100 ? 'text-red-500' : 'text-green-600'}`}>
                                                 {token.rate_limit_remaining}
                                             </div>
@@ -196,7 +198,7 @@ const Settings: React.FC = () => {
                                 </div>
                             ))}
                             {ghTokens.length === 0 && (
-                                <div className="text-center py-4 text-slate-400 text-sm">No tokens added yet</div>
+                                <div className="text-center py-4 text-slate-400 text-sm">{t('noTokensAddedYet')}</div>
                             )}
                         </div>
 
@@ -211,7 +213,7 @@ const Settings: React.FC = () => {
                             />
                             <input
                                 type="text"
-                                placeholder="Description (e.g. Personal Token)"
+                                placeholder={t('descriptionExample')}
                                 value={newDesc}
                                 onChange={e => setNewDesc(e.target.value)}
                                 className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-500/20 focus:border-slate-500 transition-all"
@@ -222,7 +224,7 @@ const Settings: React.FC = () => {
                                 className="w-full flex items-center justify-center space-x-2 bg-slate-900 text-white py-2 rounded-lg hover:bg-slate-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                                 <Plus className="w-4 h-4" />
-                                <span>Add Token</span>
+                                <span>{t('addToken')}</span>
                             </button>
                         </div>
                     </div>
@@ -235,13 +237,13 @@ const Settings: React.FC = () => {
                             <div className="p-2 bg-orange-600 rounded-lg">
                                 <Gitlab className="w-5 h-5 text-white" />
                             </div>
-                            <h2 className="text-lg font-semibold text-slate-900">GitLab Configuration</h2>
+                            <h2 className="text-lg font-semibold text-slate-900">{t('gitlabConfiguration')}</h2>
                         </div>
 
                         <div className="space-y-4">
                             {/* Global Settings */}
                             <div className="pb-4 border-b border-slate-100">
-                                <label className="block text-sm font-medium text-slate-700 mb-1">GitLab Instance URL</label>
+                                <label className="block text-sm font-medium text-slate-700 mb-1">{t('gitlabInstanceURL')}</label>
                                 <div className="flex gap-2">
                                     <input
                                         type="text"
@@ -254,7 +256,7 @@ const Settings: React.FC = () => {
                                         onClick={saveGitLabSettings}
                                         className="px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 transition-colors text-sm font-medium"
                                     >
-                                        Save URL
+                                        {t('saveURL')}
                                     </button>
                                 </div>
                             </div>
@@ -269,7 +271,7 @@ const Settings: React.FC = () => {
                                                 <div className="font-mono text-sm text-slate-700 truncate w-48">
                                                     {token.token.substring(0, 8)}...{token.token.substring(token.token.length - 4)}
                                                 </div>
-                                                <div className="text-xs text-slate-500">{token.description || 'No description'}</div>
+                                                <div className="text-xs text-slate-500">{token.description || t('noDescription')}</div>
                                             </div>
                                             <button
                                                 onClick={() => deleteGitLabToken(token.id)}
@@ -280,7 +282,7 @@ const Settings: React.FC = () => {
                                         </div>
                                     ))}
                                     {glTokens.length === 0 && (
-                                        <div className="text-center py-4 text-slate-400 text-sm">No tokens added yet</div>
+                                        <div className="text-center py-4 text-slate-400 text-sm">{t('noTokensAddedYet')}</div>
                                     )}
                                 </div>
 
@@ -306,7 +308,7 @@ const Settings: React.FC = () => {
                                         className="w-full flex items-center justify-center space-x-2 bg-orange-600 text-white py-2 rounded-lg hover:bg-orange-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                                     >
                                         <Plus className="w-4 h-4" />
-                                        <span>Add Token</span>
+                                        <span>{t('addToken')}</span>
                                     </button>
                                 </div>
                             </div>
@@ -323,12 +325,12 @@ const Settings: React.FC = () => {
                             <div className="p-2 bg-blue-500 rounded-lg">
                                 <Send className="w-5 h-5 text-white" />
                             </div>
-                            <h2 className="text-lg font-semibold text-slate-900">Telegram Configuration</h2>
+                            <h2 className="text-lg font-semibold text-slate-900">{t('telegramConfiguration')}</h2>
                         </div>
 
                         <div className="space-y-4">
                             <div>
-                                <label className="block text-sm font-medium text-slate-700 mb-1">API ID</label>
+                                <label className="block text-sm font-medium text-slate-700 mb-1">{t('apiID')}</label>
                                 <input
                                     type="text"
                                     value={tgApiId}
@@ -337,7 +339,7 @@ const Settings: React.FC = () => {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-slate-700 mb-1">API Hash</label>
+                                <label className="block text-sm font-medium text-slate-700 mb-1">{t('apiHash')}</label>
                                 <input
                                     type="password"
                                     value={tgApiHash}
@@ -346,7 +348,7 @@ const Settings: React.FC = () => {
                                 />
                             </div>
                             <div>
-                                <label className="block text-sm font-medium text-slate-700 mb-1">Phone Number</label>
+                                <label className="block text-sm font-medium text-slate-700 mb-1">{t('phoneNumber')}</label>
                                 <input
                                     type="text"
                                     placeholder="+1234567890"
@@ -362,14 +364,14 @@ const Settings: React.FC = () => {
                                     className="w-full flex items-center justify-center space-x-2 bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors"
                                 >
                                     <Save className="w-4 h-4" />
-                                    <span>Save Configuration</span>
+                                    <span>{t('saveConfiguration')}</span>
                                 </button>
                             </div>
 
                             {tgConfig && (
                                 <div className="mt-4 p-3 bg-green-50 rounded-lg border border-green-100 flex items-center space-x-2 text-sm text-green-700">
                                     <CheckCircle className="w-4 h-4" />
-                                    <span>Configuration is active</span>
+                                    <span>{t('configurationIsActive')}</span>
                                 </div>
                             )}
                         </div>

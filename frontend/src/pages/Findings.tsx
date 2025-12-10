@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { Search, ChevronLeft, ChevronRight, Eye, X, Copy, Check, FileText } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 
 interface Finding {
     id: number;
@@ -27,6 +28,7 @@ interface RuleStat {
 }
 
 const Findings: React.FC = () => {
+    const { t } = useI18n();
     const [findings, setFindings] = useState<Finding[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
 
@@ -108,7 +110,7 @@ const Findings: React.FC = () => {
     };
 
     if (loading) {
-        return <div className="p-8 text-center text-gray-500">Loading findings...</div>;
+        return <div className="p-8 text-center text-gray-500">{t('loading')}</div>;
     }
 
     return (
@@ -117,9 +119,9 @@ const Findings: React.FC = () => {
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
                         <FileText className="w-8 h-8 text-indigo-600" />
-                        Findings
+                        {t('findingsTitle')}
                     </h1>
-                    <p className="text-gray-500 mt-1">Review and manage detected leaks.</p>
+                    <p className="text-gray-500 mt-1">{t('reviewAndManageDetectedLeaks')}</p>
                 </div>
             </div>
 
@@ -133,7 +135,7 @@ const Findings: React.FC = () => {
                             : 'bg-white text-gray-600 border-gray-200 hover:border-indigo-300'
                             }`}
                     >
-                        All Findings
+                        {t('allFindings')}
                     </button>
                     {ruleStats.map(stat => (
                         <button
@@ -161,7 +163,7 @@ const Findings: React.FC = () => {
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
                         <input
                             type="text"
-                            placeholder="Search findings..."
+                            placeholder={t('searchFindings')}
                             value={searchTerm}
                             onChange={e => { setSearchTerm(e.target.value); setPage(1); }}
                             className="w-full pl-9 pr-4 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"

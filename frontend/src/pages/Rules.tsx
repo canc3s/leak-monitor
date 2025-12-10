@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { Search, RefreshCw, Shield, Plus, Edit2, Trash2, X, Save, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 
 interface Rule {
     id: string;
@@ -13,6 +14,7 @@ interface Rule {
 }
 
 const Rules: React.FC = () => {
+    const { t } = useI18n();
     const [rules, setRules] = useState<Rule[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
     const [syncing, setSyncing] = useState<boolean>(false);
@@ -94,12 +96,12 @@ const Rules: React.FC = () => {
     };
 
     const handleDelete = async (id: string) => {
-        if (!confirm('Are you sure you want to delete this rule?')) return;
+        if (!confirm(t('areYouSureYouWantToDeleteThisRule'))) return;
         try {
             await axios.delete(`/api/rules/${id}`);
             fetchRules();
         } catch (error) {
-            alert('Failed to delete rule');
+            alert(t('failedToDeleteRule'));
         }
     };
 
@@ -115,7 +117,7 @@ const Rules: React.FC = () => {
             setFormData({ id: '', description: '', regex: '', keywords: [], severity: 'medium', is_enabled: true });
             fetchRules();
         } catch (error) {
-            alert('Failed to save rule');
+            alert(t('failedToSaveRule'));
         }
     };
 
@@ -146,14 +148,14 @@ const Rules: React.FC = () => {
         setPage(1);
     }, [searchTerm]);
 
-    if (loading) return <div className="text-slate-400">Loading rules...</div>;
+    if (loading) return <div className="text-slate-400">{t('loadingRules')}</div>;
 
     return (
         <div className="space-y-8">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold text-slate-900">Rule Management</h1>
-                    <p className="text-slate-500 mt-1">Configure detection patterns and policies</p>
+                    <h1 className="text-3xl font-bold text-slate-900">{t('ruleManagement')}</h1>
+                    <p className="text-slate-500 mt-1">{t('configureDetectionPatternsAndPolicies')}</p>
                 </div>
 
                 <div className="flex items-center space-x-4">
@@ -161,7 +163,7 @@ const Rules: React.FC = () => {
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" />
                         <input
                             type="text"
-                            placeholder="Search rules..."
+                            placeholder={t('searchRules')}
                             className="pl-10 pr-4 py-2 rounded-lg bg-white border border-slate-200 text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 w-64 shadow-sm"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
@@ -176,14 +178,14 @@ const Rules: React.FC = () => {
                                 : 'bg-indigo-600 hover:bg-indigo-500 shadow-lg shadow-indigo-500/20'}`}
                     >
                         <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
-                        <span>{syncing ? 'Syncing...' : 'Sync Rules'}</span>
+                        <span>{syncing ? t('syncing') : t('syncRules')}</span>
                     </button>
                     <button
                         onClick={openCreateModal}
                         className="flex items-center space-x-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
                     >
                         <Plus className="w-4 h-4" />
-                        <span>Create Rule</span>
+                        <span>{t('createRule')}</span>
                     </button>
                 </div>
             </div>
