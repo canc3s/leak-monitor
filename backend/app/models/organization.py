@@ -5,6 +5,6 @@ class OrganizationModel(Base):
     __tablename__ = "organizations"
 
     id = Column(Integer, primary_key=True, index=True)
-    name = Column(String(255), unique=True, index=True, nullable=False)
-    pattern = Column(Text, nullable=False) # Regex pattern to match
-    description = Column(Text, nullable=True)
+    name = Column(String(255), unique=True, nullable=False, default="")
+    pattern = Column(Text, nullable=False, default="") # Regex pattern to match
+    description = Column(Text, nullable=False, default="")
