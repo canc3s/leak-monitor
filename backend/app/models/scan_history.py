@@ -15,4 +15,4 @@ class ScanHistoryModel(Base):
     # Unique constraint on package_name + version + source
     # We can handle this via logic or unique index, let's use logic for now or composite unique constraint
     # __table_args__ = (UniqueConstraint('package_name', 'version', 'source', name='_package_uc'),)
-```
+
