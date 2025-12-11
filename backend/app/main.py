@@ -1,7 +1,7 @@
 import asyncio
 from fastapi import FastAPI
 from contextlib import asynccontextmanager
-from app.api.endpoints import findings, rules, control, config, history, organizations, alerts
+from app.api.endpoints import findings, rules, control, config, history, organizations, alerts, maintenance
 from app.core.state import state
 
 @asynccontextmanager
@@ -71,3 +71,4 @@ app.include_router(config.router, prefix="/config", tags=["config"])
 app.include_router(history.router, prefix="/history", tags=["history"])
 app.include_router(organizations.router, prefix="/organizations", tags=["organizations"])
 app.include_router(alerts.router, prefix="/alerts", tags=["alerts"])
+app.include_router(maintenance.router, prefix="/maintenance", tags=["maintenance"])

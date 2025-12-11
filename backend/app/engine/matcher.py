@@ -173,7 +173,9 @@ class RuleMatcher:
                         "match": secret,
                         "start_line": content.count('\n', 0, match.start()) + 1,
                         "start_column": match.start() - content.rfind('\n', 0, match.start()),
-                        "severity": rule.severity
+                        "severity": rule.severity,
+                        "save_context": rule.save_context,
+                        "context": self._extract_context(content, match.start(), match.end()) if rule.save_context else None
                     })
                                 
         return findings
@@ -197,3 +199,11 @@ class RuleMatcher:
             if regex.search(secret):
                 return True
         return False
+
+    def _extract_context(self, content: str, start: int, end: int, context_chars: int = 100) -> str:
+        """Extract context around the match."""
+        # Calculate start and end indices for context
+        ctx_start = max(0, start - 50)
+        ctx_end = min(len(content), end + 50)
+        
+        return content[ctx_start:ctx_end]

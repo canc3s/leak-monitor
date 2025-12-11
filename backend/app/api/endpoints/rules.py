@@ -23,7 +23,15 @@ async def create_rule(rule: Rule, db: AsyncSession = Depends(get_db)):
     existing = await crud_rules.get_rule(db, rule.id)
     if existing:
         raise HTTPException(status_code=400, detail="Rule already exists")
-    return await crud_rules.create_rule(db, rule)
+    new_rule = await crud_rules.create_rule(db, rule)
+    
+    # Refresh Matcher
+    active_rules_models = await crud_rules.get_all_enabled_rules(db)
+    active_rules = [Rule.from_orm(r) for r in active_rules_models]
+    if state.matcher:
+        state.matcher.update_rules(active_rules)
+        
+    return new_rule
 
 @router.put("/{rule_id}", response_model=Rule)
 async def update_rule(rule_id: str, rule_in: Rule, db: AsyncSession = Depends(get_db)):
@@ -79,8 +87,15 @@ async def sync_rules(url: str = "https://raw.githubusercontent.com/gitleaks/gitl
         rules, _ = load_rules_from_toml(tmp_path)
         os.remove(tmp_path)
         
-        added_count = await crud_rules.sync_rules_from_list(db, rules, source="gitleaks")
-        return {"message": f"Synced successfully. Added {added_count} new rules."}
+        detected, added_count = await crud_rules.sync_rules_from_list(db, rules, source="gitleaks")
+        
+        # Refresh Matcher
+        active_rules_models = await crud_rules.get_all_enabled_rules(db)
+        active_rules = [Rule.from_orm(r) for r in active_rules_models]
+        if state.matcher:
+            state.matcher.update_rules(active_rules)
+            
+        return {"message": "Sync completed", "detected": detected, "added": added_count}
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Sync failed: {str(e)}")
@@ -90,7 +105,14 @@ async def seed_local_rules(db: AsyncSession = Depends(get_db)):
     """Seed DB with local gitleaks.toml"""
     try:
         rules, _ = load_rules_from_toml("gitleaks.toml")
-        added_count = await crud_rules.sync_rules_from_list(db, rules, source="local")
-        return {"message": f"Seeded {added_count} rules from local file."}
+        detected, added_count = await crud_rules.sync_rules_from_list(db, rules, source="local")
+        
+        # Refresh Matcher
+        active_rules_models = await crud_rules.get_all_enabled_rules(db)
+        active_rules = [Rule.from_orm(r) for r in active_rules_models]
+        if state.matcher:
+            state.matcher.update_rules(active_rules)
+            
+        return {"message": "Seed completed", "detected": detected, "added": added_count}
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Seed failed: {str(e)}")

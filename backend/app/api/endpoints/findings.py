@@ -46,6 +46,10 @@ async def get_findings(
     # Total count for pagination (optional, but good for UI)
     # For now, let's just return the paginated results
     
+    # Eager load context
+    from sqlalchemy.orm import selectinload
+    query = query.options(selectinload(FindingModel.context_data))
+
     query = query.offset(skip).limit(limit)
     print("DEBUG: Executing query")
     result = await db.execute(query)
@@ -64,7 +68,8 @@ async def get_findings(
         "timestamp": f.timestamp,
         "source": f.source,
         "status": f.status,
-        "organization_id": f.organization_id
+        "organization_id": f.organization_id,
+        "context": f.context_data.context if f.context_data else None
     } for f in findings]
 
 @router.get("/stats")

@@ -29,7 +29,9 @@ class Rule(BaseModel):
     severity: Severity = Severity.MEDIUM
     
     is_enabled: bool = True
+    save_context: bool = False
     source: str = "local"
 
     class Config:
         from_attributes = True
+        use_enum_values = True

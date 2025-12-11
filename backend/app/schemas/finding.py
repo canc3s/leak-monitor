@@ -10,4 +10,9 @@ class Finding(BaseModel):
     file_path: Optional[str] = None
     line: Optional[int] = None
     url: Optional[str] = None
+    context: Optional[str] = None
     timestamp: float
+
+    class Config:
+        from_attributes = True
+        use_enum_values = True

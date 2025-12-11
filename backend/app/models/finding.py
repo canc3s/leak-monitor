@@ -1,4 +1,5 @@
 from sqlalchemy import Column, String, Integer, Float, Text
+from sqlalchemy.orm import relationship
 from app.db.base_class import Base
 
 class FindingModel(Base):
@@ -16,3 +17,6 @@ class FindingModel(Base):
     timestamp = Column(Float, index=True) # Index for sorting/range queries
     content_hash = Column(String(64), unique=True, index=True)
     organization_id = Column(Integer, nullable=True, index=True)
+
+    # Relationship to context
+    context_data = relationship("FindingContextModel", uselist=False, back_populates="finding", cascade="all, delete-orphan")

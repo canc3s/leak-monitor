@@ -32,6 +32,17 @@ async def create_finding(session: AsyncSession, finding_data: dict):
         session.add(finding)
         await session.commit()
         await session.refresh(finding)
+
+        # 4. Save Context if available
+        if finding_data.get('context'):
+            from app.models.finding_context import FindingContextModel
+            context_entry = FindingContextModel(
+                finding_id=finding.id,
+                context=finding_data['context']
+            )
+            session.add(context_entry)
+            await session.commit()
+
         return finding
     except IntegrityError:
         await session.rollback()

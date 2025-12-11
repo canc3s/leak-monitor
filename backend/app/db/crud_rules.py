@@ -29,6 +29,7 @@ async def create_rule(session: AsyncSession, rule: Rule) -> RuleModel:
         tags=rule.tags,
         severity=rule.severity,
         is_enabled=rule.is_enabled,
+        save_context=rule.save_context,
         source=rule.source
     )
     session.add(db_rule)
@@ -53,10 +54,11 @@ async def sync_rules_from_list(session: AsyncSession, rules: List[Rule], source:
     Only adds NEW rules. Does not overwrite existing ones to preserve custom edits.
     """
     count = 0
+    detected = len(rules)
     for rule in rules:
         existing = await get_rule(session, rule.id)
         if not existing:
             rule.source = source
             await create_rule(session, rule)
             count += 1
-    return count
+    return detected, count

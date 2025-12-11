@@ -16,4 +16,5 @@ class RuleModel(Base):
     severity = Column(String(50), default="medium")
     
     is_enabled = Column(Boolean, default=True)
+    save_context = Column(Boolean, default=False)
     source = Column(String(50), default="local") # local, gitleaks, custom

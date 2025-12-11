@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react';
 import axios from 'axios';
 import { Plus, Trash2, Edit2, Bell, Play } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
+import { useToast } from '../components/ui/Toast';
+import Modal from '../components/ui/Modal';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
 
 interface AlertConfig {
     id: number;
@@ -22,12 +25,17 @@ interface Organization {
 
 export default function Alerts() {
     const { t } = useI18n();
+    const { success, error: toastError } = useToast();
     const [alerts, setAlerts] = useState<AlertConfig[]>([]);
     const [organizations, setOrganizations] = useState<Organization[]>([]);
 
     const [loading, setLoading] = useState(true);
     const [showModal, setShowModal] = useState(false);
     const [editingAlert, setEditingAlert] = useState<AlertConfig | null>(null);
+
+    // Confirm Dialog State
+    const [deleteId, setDeleteId] = useState<number | null>(null);
+    const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
     // Form State
     const [name, setName] = useState('');
@@ -78,19 +86,27 @@ export default function Alerts() {
             setEditingAlert(null);
             resetForm();
             fetchData();
+            success('Alert saved successfully');
         } catch (error) {
             console.error('Failed to save alert', error);
-            alert(t('failedToSaveAlert'));
+            toastError(t('failedToSaveAlert'));
         }
     };
 
-    const handleDelete = async (id: number) => {
-        if (!confirm(t('areYouSureYouWantToDeleteThisAlert'))) return;
+    const handleDeleteClick = (id: number) => {
+        setDeleteId(id);
+        setIsConfirmOpen(true);
+    };
+
+    const confirmDelete = async () => {
+        if (!deleteId) return;
         try {
-            await axios.delete(`/api/alerts/${id}`);
+            await axios.delete(`/api/alerts/${deleteId}`);
             fetchData();
+            success('Alert deleted successfully');
         } catch (error) {
             console.error('Failed to delete alert', error);
+            toastError('Failed to delete alert');
         }
     };
 
@@ -105,10 +121,10 @@ export default function Alerts() {
         };
         try {
             await axios.post('/api/alerts/test', payload);
-            alert(t('alertTestSentSuccessfully'));
+            success(t('alertTestSentSuccessfully'));
         } catch (error) {
             console.error('Test failed', error);
-            alert(t('failedToTestAlert') + ': ' + error);
+            toastError(t('failedToTestAlert') + ': ' + error);
         }
     };
 
@@ -256,7 +272,7 @@ export default function Alerts() {
                 <h1 className="text-3xl font-bold flex items-center">
                     <Bell className="mr-3" /> {t('alertConfiguration')}
                 </h1>
-                    <button
+                <button
                     onClick={() => { setEditingAlert(null); resetForm(); setShowModal(true); }}
                     className="bg-indigo-600 text-white px-4 py-2 rounded-lg flex items-center hover:bg-indigo-700 transition-colors"
                 >
@@ -278,7 +294,7 @@ export default function Alerts() {
                                 <button onClick={() => openEdit(alert)} className="text-gray-400 hover:text-indigo-600">
                                     <Edit2 className="w-4 h-4" />
                                 </button>
-                                <button onClick={() => handleDelete(alert.id)} className="text-gray-400 hover:text-red-600">
+                                <button onClick={() => handleDeleteClick(alert.id)} className="text-gray-400 hover:text-red-600">
                                     <Trash2 className="w-4 h-4" />
                                 </button>
                             </div>
@@ -287,7 +303,7 @@ export default function Alerts() {
                         <div className="text-sm text-gray-600 mb-4">
                             <p><strong>{t('providerLabel')}:</strong> {t(alert.provider) || alert.provider}</p>
                             {alert.filters?.severities?.length > 0 && (
-                                <p><strong>{t('severitiesLabel')}:</strong> {alert.filters.severities.map((s:string)=>t(s)).join(', ')}</p>
+                                <p><strong>{t('severitiesLabel')}:</strong> {alert.filters.severities.map((s: string) => t(s)).join(', ')}</p>
                             )}
                             {alert.filters?.org_ids?.length > 0 && (
                                 <p><strong>{t('targetOrganizations')}:</strong> {alert.filters.org_ids.length} {t('orgsSelected')}</p>
@@ -298,177 +314,170 @@ export default function Alerts() {
             </div>
 
             {/* Modal */}
-            {showModal && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-                    <div className="bg-white rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden">
-                        {/* Header */}
-                        <div className="p-6 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
-                            <div>
-                                <h2 className="text-xl font-bold text-gray-900">
-                                    {editingAlert ? t('editAlert') : t('newAlert')}
-                                </h2>
-                                <p className="text-sm text-gray-500 mt-1">{t('configureNotificationPreferences')}</p>
-                            </div>
-                            <button
-                                onClick={() => setShowModal(false)}
-                                className="text-gray-400 hover:text-gray-600 p-2 hover:bg-gray-100 rounded-full transition-colors"
-                            >
-                                <Plus className="w-6 h-6 rotate-45" />
-                            </button>
+            <Modal
+                isOpen={showModal}
+                onClose={() => setShowModal(false)}
+                title={editingAlert ? t('editAlert') : t('newAlert')}
+            >
+                <div className="space-y-6">
+                    {/* Basic Info */}
+                    <div className="grid grid-cols-2 gap-6">
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1.5">{t('alertName')}</label>
+                            <input
+                                type="text"
+                                value={name}
+                                onChange={e => setName(e.target.value)}
+                                className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
+                                placeholder={t('exampleCriticalLeaks')}
+                            />
                         </div>
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 mb-1.5">{t('provider')}</label>
+                            <select
+                                value={provider}
+                                onChange={e => setProvider(e.target.value)}
+                                className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all bg-white"
+                            >
+                                <option value="webhook">{t('webhook')}</option>
+                                <option value="email">{t('email')}</option>
+                                <option value="dingtalk">{t('dingtalk')}</option>
+                                <option value="feishu">{t('feishu')}</option>
+                                <option value="wecom">{t('wecom')}</option>
+                            </select>
+                        </div>
+                    </div>
 
-                        {/* Scrollable Content */}
-                        <div className="flex-1 overflow-y-auto p-6 space-y-6">
-                            {/* Basic Info */}
-                            <div className="grid grid-cols-2 gap-6">
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1.5">{t('alertName')}</label>
-                                    <input
-                                        type="text"
-                                        value={name}
-                                        onChange={e => setName(e.target.value)}
-                                        className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
-                                        placeholder={t('exampleCriticalLeaks')}
-                                    />
+                    <div className="flex items-center p-4 bg-gray-50 rounded-lg border border-gray-100">
+                        <div className="flex items-center h-5">
+                            <input
+                                type="checkbox"
+                                checked={enabled}
+                                onChange={e => setEnabled(e.target.checked)}
+                                className="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
+                            />
+                        </div>
+                        <div className="ml-3">
+                            <label className="text-sm font-medium text-gray-900">{t('enableThisAlert')}</label>
+                            <p className="text-xs text-gray-500">{t('enableAlertDesc')}</p>
+                        </div>
+                    </div>
+
+                    <div className="border-t border-gray-100 pt-6">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                            <span className="w-1 h-6 bg-indigo-500 rounded-full mr-3"></span>
+                            {t('template')}
+                        </h3>
+                        {renderConfigFields()}
+                    </div>
+
+                    <div className="border-t border-gray-100 pt-6">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                            <span className="w-1 h-6 bg-indigo-500 rounded-full mr-3"></span>
+                            {t('filters')}
+                        </h3>
+
+                        <div className="space-y-4">
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('severitiesLabel')}</label>
+                                <div className="flex flex-wrap gap-2">
+                                    {['critical', 'high', 'medium', 'low'].map(sev => (
+                                        <button
+                                            key={sev}
+                                            onClick={() => {
+                                                const current = filters.severities || [];
+                                                const next = current.includes(sev)
+                                                    ? current.filter((s: string) => s !== sev)
+                                                    : [...current, sev];
+                                                setFilters({ ...filters, severities: next });
+                                            }}
+                                            className={`px-4 py-1.5 rounded-full text-sm font-medium border transition-all ${(filters.severities || []).includes(sev)
+                                                ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                                                : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'
+                                                }`}
+                                        >
+                                            {sev.charAt(0).toUpperCase() + sev.slice(1)}
+                                        </button>
+                                    ))}
                                 </div>
-                                <div>
-                                    <label className="block text-sm font-medium text-gray-700 mb-1.5">{t('provider')}</label>
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-medium text-gray-700 mb-2">{t('targetOrganizations')}</label>
+                                <div className="border border-gray-200 rounded-lg overflow-hidden">
                                     <select
-                                        value={provider}
-                                        onChange={e => setProvider(e.target.value)}
-                                        className="w-full px-4 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all bg-white"
+                                        multiple
+                                        value={(filters.org_ids || []).map(String)}
+                                        onChange={e => {
+                                            const selected = Array.from(e.target.selectedOptions, option => parseInt(option.value));
+                                            setFilters({ ...filters, org_ids: selected });
+                                        }}
+                                        className="w-full p-2 h-32 focus:outline-none text-sm"
                                     >
-                                        <option value="webhook">{t('webhook')}</option>
-                                        <option value="email">{t('email')}</option>
-                                        <option value="dingtalk">{t('dingtalk')}</option>
-                                        <option value="feishu">{t('feishu')}</option>
-                                        <option value="wecom">{t('wecom')}</option>
+                                        {organizations.map(org => (
+                                            <option key={org.id} value={org.id} className="p-2 hover:bg-indigo-5 cursor-pointer rounded">
+                                                {org.name}
+                                            </option>
+                                        ))}
                                     </select>
                                 </div>
-                            </div>
-
-                            <div className="flex items-center p-4 bg-gray-50 rounded-lg border border-gray-100">
-                                <div className="flex items-center h-5">
-                                    <input
-                                        type="checkbox"
-                                        checked={enabled}
-                                        onChange={e => setEnabled(e.target.checked)}
-                                        className="w-4 h-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500"
-                                    />
-                                </div>
-                                <div className="ml-3">
-                                    <label className="text-sm font-medium text-gray-900">{t('enableThisAlert')}</label>
-                                        <p className="text-xs text-gray-500">{t('enableAlertDesc')}</p>
-                                </div>
-                            </div>
-
-                            <div className="border-t border-gray-100 pt-6">
-                                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-                                    <span className="w-1 h-6 bg-indigo-500 rounded-full mr-3"></span>
-                                    {t('template')}
-                                </h3>
-                                {renderConfigFields()}
-                            </div>
-
-                            <div className="border-t border-gray-100 pt-6">
-                                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-                                    <span className="w-1 h-6 bg-indigo-500 rounded-full mr-3"></span>
-                                    {t('filters')}
-                                </h3>
-
-                                <div className="space-y-4">
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('severitiesLabel')}</label>
-                                        <div className="flex flex-wrap gap-2">
-                                            {['critical', 'high', 'medium', 'low'].map(sev => (
-                                                <button
-                                                    key={sev}
-                                                    onClick={() => {
-                                                        const current = filters.severities || [];
-                                                        const next = current.includes(sev)
-                                                            ? current.filter((s: string) => s !== sev)
-                                                            : [...current, sev];
-                                                        setFilters({ ...filters, severities: next });
-                                                    }}
-                                                    className={`px-4 py-1.5 rounded-full text-sm font-medium border transition-all ${(filters.severities || []).includes(sev)
-                                                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
-                                                        : 'bg-white text-gray-600 border-gray-200 hover:border-gray-300 hover:bg-gray-50'
-                                                        }`}
-                                                >
-                                                    {sev.charAt(0).toUpperCase() + sev.slice(1)}
-                                                </button>
-                                            ))}
-                                        </div>
-                                    </div>
-
-                                    <div>
-                                        <label className="block text-sm font-medium text-gray-700 mb-2">{t('targetOrganizations')}</label>
-                                        <div className="border border-gray-200 rounded-lg overflow-hidden">
-                                            <select
-                                                multiple
-                                                value={(filters.org_ids || []).map(String)}
-                                                onChange={e => {
-                                                    const selected = Array.from(e.target.selectedOptions, option => parseInt(option.value));
-                                                    setFilters({ ...filters, org_ids: selected });
-                                                }}
-                                                className="w-full p-2 h-32 focus:outline-none text-sm"
-                                            >
-                                                {organizations.map(org => (
-                                                    <option key={org.id} value={org.id} className="p-2 hover:bg-indigo-50 cursor-pointer rounded">
-                                                        {org.name}
-                                                    </option>
-                                                ))}
-                                            </select>
-                                        </div>
-                                        <p className="text-xs text-gray-500 mt-1.5 flex items-center">
-                                            <span className="bg-gray-100 px-1.5 py-0.5 rounded text-gray-600 font-mono mr-1">Ctrl</span>
-                                            {t('multiSelectHint')}
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="border-t border-gray-100 pt-6">
-                                <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
-                                    <span className="w-1 h-6 bg-indigo-500 rounded-full mr-3"></span>
-                                    {t('template')}
-                                </h3>
-                                <textarea
-                                    value={template}
-                                    onChange={e => setTemplate(e.target.value)}
-                                    rows={5}
-                                    className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none font-mono text-sm transition-all"
-                                    placeholder={t('jinjaTemplatePlaceholder')}
-                                />
-                            </div>
-                        </div>
-
-                        {/* Footer */}
-                        <div className="p-6 border-t border-gray-100 bg-gray-50/50 flex justify-between items-center">
-                            <button
-                                onClick={handleTest}
-                                className="px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 hover:border-gray-300 font-medium transition-all flex items-center shadow-sm"
-                            >
-                                <Play className="w-4 h-4 mr-2 text-indigo-600" /> {t('testAlert')}
-                            </button>
-                            <div className="flex space-x-3">
-                                <button
-                                    onClick={() => setShowModal(false)}
-                                    className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg font-medium transition-colors"
-                                >
-                                    {t('cancel')}
-                                </button>
-                                <button
-                                    onClick={handleSave}
-                                    className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium shadow-sm shadow-indigo-200 transition-all transform active:scale-95"
-                                >
-                                    {t('saveConfiguration')}
-                                </button>
+                                <p className="text-xs text-gray-500 mt-1.5 flex items-center">
+                                    <span className="bg-gray-100 px-1.5 py-0.5 rounded text-gray-600 font-mono mr-1">Ctrl</span>
+                                    {t('multiSelectHint')}
+                                </p>
                             </div>
                         </div>
                     </div>
+
+                    <div className="border-t border-gray-100 pt-6">
+                        <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center">
+                            <span className="w-1 h-6 bg-indigo-500 rounded-full mr-3"></span>
+                            {t('template')}
+                        </h3>
+                        <textarea
+                            value={template}
+                            onChange={e => setTemplate(e.target.value)}
+                            rows={5}
+                            className="w-full px-4 py-3 border border-gray-200 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none font-mono text-sm transition-all"
+                            placeholder={t('jinjaTemplatePlaceholder')}
+                        />
+                    </div>
+
+                    {/* Footer */}
+                    <div className="flex justify-between items-center pt-6 border-t border-gray-100">
+                        <button
+                            onClick={handleTest}
+                            className="px-4 py-2 bg-white border border-gray-200 text-gray-700 rounded-lg hover:bg-gray-50 hover:border-gray-300 font-medium transition-all flex items-center shadow-sm"
+                        >
+                            <Play className="w-4 h-4 mr-2 text-indigo-600" /> {t('testAlert')}
+                        </button>
+                        <div className="flex space-x-3">
+                            <button
+                                onClick={() => setShowModal(false)}
+                                className="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg font-medium transition-colors"
+                            >
+                                {t('cancel')}
+                            </button>
+                            <button
+                                onClick={handleSave}
+                                className="px-6 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 font-medium shadow-sm shadow-indigo-200 transition-all transform active:scale-95"
+                            >
+                                {t('saveConfiguration')}
+                            </button>
+                        </div>
+                    </div>
                 </div>
-            )}
+            </Modal>
+
+            <ConfirmDialog
+                isOpen={isConfirmOpen}
+                onClose={() => setIsConfirmOpen(false)}
+                onConfirm={confirmDelete}
+                title="Delete Alert"
+                message={t('areYouSureYouWantToDeleteThisAlert')}
+                confirmText="Delete"
+                type="danger"
+            />
         </div>
     );
 }

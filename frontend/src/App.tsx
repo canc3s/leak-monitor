@@ -1,5 +1,6 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { I18nProvider } from './i18n/I18nContext';
+import { ToastProvider } from './components/ui/Toast';
 import ModernLayout from './components/ModernLayout';
 import Dashboard from './components/Dashboard';
 import Rules from './pages/Rules';
@@ -12,18 +13,20 @@ import Findings from './pages/Findings';
 function App() {
   return (
     <I18nProvider>
-      <Router>
-        <Routes>
-          <Route path="/" element={<ModernLayout />}>
-            <Route index element={<Dashboard />} />
-            <Route path="rules" element={<Rules />} />
-            <Route path="organizations" element={<Organizations />} />
-            <Route path="alerts" element={<Alerts />} />
-            <Route path="settings" element={<Settings />} />
-            <Route path="findings" element={<Findings />} />
-          </Route>
-        </Routes>
-      </Router>
+      <ToastProvider>
+        <Router>
+          <Routes>
+            <Route path="/" element={<ModernLayout />}>
+              <Route index element={<Dashboard />} />
+              <Route path="rules" element={<Rules />} />
+              <Route path="organizations" element={<Organizations />} />
+              <Route path="alerts" element={<Alerts />} />
+              <Route path="settings" element={<Settings />} />
+              <Route path="findings" element={<Findings />} />
+            </Route>
+          </Routes>
+        </Router>
+      </ToastProvider>
     </I18nProvider>
   );
 }

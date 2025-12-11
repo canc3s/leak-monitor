@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Search, ChevronLeft, ChevronRight, Eye, X, Copy, Check, FileText } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, Eye, Copy, Check, FileText } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
+import { useToast } from '../components/ui/Toast';
+import Modal from '../components/ui/Modal';
 
 interface Finding {
     id: number;
@@ -15,6 +17,7 @@ interface Finding {
     source: string;
     status: string;
     organization_id?: number;
+    context?: string;
 }
 
 interface Organization {
@@ -29,6 +32,7 @@ interface RuleStat {
 
 const Findings: React.FC = () => {
     const { t } = useI18n();
+    const { success, error: toastError } = useToast();
     const [findings, setFindings] = useState<Finding[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
 
@@ -322,80 +326,99 @@ const Findings: React.FC = () => {
             </div>
 
             {/* Finding Detail Modal */}
-            {selectedFinding && (
-                <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm">
-                    <div className="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden flex flex-col">
-                        <div className="p-6 border-b border-gray-100 flex justify-between items-start bg-gray-50/50">
-                            <div>
-                                <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
-                                    Finding Details
-                                    <span className={`px-2.5 py-0.5 text-xs font-medium rounded-full ${selectedFinding.severity === 'high' || selectedFinding.severity === 'critical' ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>
-                                        {selectedFinding.severity}
-                                    </span>
-                                </h2>
-                                <p className="text-sm text-gray-500 mt-1">{selectedFinding.description}</p>
+            <Modal
+                isOpen={!!selectedFinding}
+                onClose={() => setSelectedFinding(null)}
+                title="Finding Details"
+                maxWidth="max-w-3xl"
+            >
+                {selectedFinding && (
+                    <div className="space-y-6">
+                        {/* Header Badge & Description */}
+                        <div>
+                            <div className="flex items-center gap-2 mb-2">
+                                <span className={`px-2.5 py-0.5 text-xs font-medium rounded-full ${selectedFinding.severity === 'high' || selectedFinding.severity === 'critical' ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>
+                                    {selectedFinding.severity}
+                                </span>
                             </div>
-                            <button onClick={() => setSelectedFinding(null)} className="text-gray-400 hover:text-gray-600 p-1 hover:bg-gray-100 rounded-full transition-colors">
-                                <X className="w-6 h-6" />
-                            </button>
+                            <p className="text-sm text-gray-500">{selectedFinding.description}</p>
                         </div>
 
-                        <div className="p-6 overflow-y-auto space-y-6">
-                            <div className="grid grid-cols-2 gap-6">
-                                <div>
-                                    <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Rule ID</label>
-                                    <div className="text-sm font-mono text-gray-900 mt-1 bg-gray-50 px-2 py-1 rounded inline-block border border-gray-200">{selectedFinding.rule_id}</div>
-                                </div>
-                                <div>
-                                    <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Source</label>
-                                    <div className="text-sm text-gray-900 mt-1 flex items-center gap-2">
-                                        <span className="capitalize font-medium">{selectedFinding.source || 'Unknown'}</span>
-                                        {selectedFinding.url && (
-                                            <a href={selectedFinding.url} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline text-xs flex items-center gap-1">
-                                                External Link <ChevronRight className="w-3 h-3" />
-                                            </a>
-                                        )}
-                                    </div>
-                                </div>
-                                <div className="col-span-2">
-                                    <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">File Path / Context</label>
-                                    <div className="text-sm font-mono text-gray-700 mt-1 break-all bg-gray-50 p-3 rounded-lg border border-gray-200">
-                                        {selectedFinding.file_path || 'N/A'}
-                                    </div>
+                        <div className="grid grid-cols-3 gap-6">
+                            <div>
+                                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Rule ID</label>
+                                <div className="text-sm font-mono text-gray-900 mt-1 bg-gray-50 px-2 py-1 rounded inline-block border border-gray-200">{selectedFinding.rule_id}</div>
+                            </div>
+                            <div>
+                                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Source</label>
+                                <div className="text-sm text-gray-900 mt-1 flex items-center gap-2">
+                                    <span className="capitalize font-medium">{selectedFinding.source || 'Unknown'}</span>
+                                    {selectedFinding.url && (
+                                        <a href={selectedFinding.url} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline text-xs flex items-center gap-1">
+                                            External Link <ChevronRight className="w-3 h-3" />
+                                        </a>
+                                    )}
                                 </div>
                             </div>
+                            <div>
+                                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Finding Time</label>
+                                <div className="text-sm text-gray-900 mt-1">
+                                    {new Date(selectedFinding.timestamp * 1000).toLocaleString()}
+                                </div>
+                            </div>
+                            <div className="col-span-3">
+                                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">File Path / Context</label>
+                                <div className="text-sm font-mono text-gray-700 mt-1 break-all bg-gray-50 p-3 rounded-lg border border-gray-200">
+                                    {selectedFinding.file_path || 'N/A'}
+                                </div>
+                            </div>
+                        </div>
 
+                        <div>
+                            <div className="flex justify-between items-center mb-2">
+                                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Matched Content</label>
+                                <button
+                                    onClick={() => copyToClipboard(selectedFinding.match)}
+                                    className="flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-800 transition-colors"
+                                >
+                                    {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                                    {copied ? 'Copied!' : 'Copy to clipboard'}
+                                </button>
+                            </div>
+                            <div className="bg-slate-900 rounded-lg p-4 overflow-x-auto shadow-inner">
+                                <pre className="text-sm font-mono text-green-400 whitespace-pre-wrap break-all leading-relaxed">
+                                    {selectedFinding.match}
+                                </pre>
+                            </div>
+                        </div>
+
+
+                        {selectedFinding.context && (
                             <div>
                                 <div className="flex justify-between items-center mb-2">
-                                    <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Matched Content</label>
-                                    <button
-                                        onClick={() => copyToClipboard(selectedFinding.match)}
-                                        className="flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-800 transition-colors"
-                                    >
-                                        {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                                        {copied ? 'Copied!' : 'Copy to clipboard'}
-                                    </button>
+                                    <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Context (Surrounding Text)</label>
                                 </div>
-                                <div className="bg-slate-900 rounded-lg p-4 overflow-x-auto shadow-inner">
-                                    <pre className="text-sm font-mono text-green-400 whitespace-pre-wrap break-all leading-relaxed">
-                                        {selectedFinding.match}
+                                <div className="bg-slate-50 rounded-lg p-4 border border-gray-200">
+                                    <pre className="text-sm font-mono text-gray-700 whitespace-pre-wrap break-all leading-relaxed">
+                                        {selectedFinding.context}
                                     </pre>
                                 </div>
                             </div>
-                        </div>
+                        )}
 
-                        <div className="p-6 border-t border-gray-100 bg-gray-50/50 flex justify-between items-center">
+                        <div className="flex justify-between items-center pt-6 border-t border-gray-100">
                             <div className="flex gap-3">
                                 <button
                                     onClick={async () => {
                                         if (!selectedFinding) return;
                                         try {
-                                            await axios.patch(`http://localhost:8000/findings/${selectedFinding.id}`, { status: 'false_positive' });
+                                            await axios.patch(`/api/findings/${selectedFinding.id}`, { status: 'false_positive' });
                                             setFindings(findings.map(f => f.id === selectedFinding.id ? { ...f, status: 'false_positive' } : f));
                                             setSelectedFinding({ ...selectedFinding, status: 'false_positive' });
+                                            success('Marked as False Positive');
                                         } catch (e) {
                                             console.error(e);
-                                            alert('Failed to update status');
+                                            toastError('Failed to update status');
                                         }
                                     }}
                                     className="px-4 py-2 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 text-sm font-medium rounded-lg transition-all shadow-sm"
@@ -406,12 +429,13 @@ const Findings: React.FC = () => {
                                     onClick={async () => {
                                         if (!selectedFinding) return;
                                         try {
-                                            await axios.patch(`http://localhost:8000/findings/${selectedFinding.id}`, { status: 'test_key' });
+                                            await axios.patch(`/api/findings/${selectedFinding.id}`, { status: 'test_key' });
                                             setFindings(findings.map(f => f.id === selectedFinding.id ? { ...f, status: 'test_key' } : f));
                                             setSelectedFinding({ ...selectedFinding, status: 'test_key' });
+                                            success('Marked as Test Key');
                                         } catch (e) {
                                             console.error(e);
-                                            alert('Failed to update status');
+                                            toastError('Failed to update status');
                                         }
                                     }}
                                     className="px-4 py-2 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 text-sm font-medium rounded-lg transition-all shadow-sm"
@@ -427,9 +451,9 @@ const Findings: React.FC = () => {
                             </button>
                         </div>
                     </div>
-                </div>
-            )}
-        </div>
+                )}
+            </Modal>
+        </div >
     );
 };
 

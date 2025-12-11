@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { Activity, Shield, AlertTriangle, Play, Square, Gitlab, Github, Send, Package, Layers, FileText, Search } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
+import { useToast } from '../components/ui/Toast';
 
 interface Status {
     message: string;
@@ -35,6 +36,7 @@ interface ScanHistory {
 
 const Dashboard: React.FC = () => {
     const { t } = useI18n();
+    const { success, error: toastError } = useToast();
     const [status, setStatus] = useState<Status | null>(null);
     const [ruleStats, setRuleStats] = useState<RuleStat[]>([]);
     const [sourceStats, setSourceStats] = useState<SourceStat[]>([]);
@@ -80,9 +82,10 @@ const Dashboard: React.FC = () => {
         try {
             await axios.post(`/api/control/${monitor}/${action}`);
             fetchData(); // Refresh immediately
+            success(`Monitor ${monitor} ${action}ed successfully`);
         } catch (error) {
             console.error(`Failed to ${action} ${monitor} monitor`, error);
-            alert(`Failed to ${action} ${monitor} monitor`);
+            toastError(`Failed to ${action} ${monitor} monitor`);
         }
     };
 
@@ -162,7 +165,7 @@ const Dashboard: React.FC = () => {
                             <div className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider flex items-center gap-1.5 ${monitor.status === 'running' ? 'bg-green-50 text-green-700 border border-green-100' : 'bg-gray-50 text-gray-500 border border-gray-100'
                                 }`}>
                                 <div className={`w-1.5 h-1.5 rounded-full ${monitor.status === 'running' ? 'bg-green-500 animate-pulse' : 'bg-gray-400'}`}></div>
-                                        {monitor.status === 'running' ? t('on') : t('off')}
+                                {monitor.status === 'running' ? t('on') : t('off')}
                             </div>
                         </div>
                         <div className="flex justify-between items-end">
@@ -252,7 +255,7 @@ const Dashboard: React.FC = () => {
                 <div className="absolute right-0 top-0 bottom-0 w-20 bg-gradient-to-l from-white to-transparent z-10 pointer-events-none"></div>
 
                 <div className="flex items-center p-4 gap-4">
-                        <div className="flex items-center text-indigo-600 z-20 bg-white pr-4 border-r border-gray-100">
+                    <div className="flex items-center text-indigo-600 z-20 bg-white pr-4 border-r border-gray-100">
                         <Activity className="w-5 h-5 mr-2 animate-pulse" />
                         <span className="font-bold whitespace-nowrap">{t('liveScans')}</span>
                     </div>

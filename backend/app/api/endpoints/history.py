@@ -16,7 +16,7 @@ class ScanHistorySchema(BaseModel):
     timestamp: float
 
     class Config:
-        orm_mode = True
+        from_attributes = True
 
 @router.get("/recent", response_model=List[ScanHistorySchema])
 async def read_recent_history(limit: int = 10, db: AsyncSession = Depends(get_db)):
