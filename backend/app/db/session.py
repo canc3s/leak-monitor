@@ -1,5 +1,7 @@
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession
 from sqlalchemy.orm import sessionmaker
+import pymysql
+pymysql.install_as_MySQLdb()
 from app.core.config import settings
 
 engine = create_async_engine(settings.DATABASE_URL, echo=False)

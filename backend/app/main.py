@@ -28,6 +28,9 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Public Leak Monitoring Platform", lifespan=lifespan)
 
+import pymysql
+pymysql.install_as_MySQLdb()
+
 from fastapi.middleware.cors import CORSMiddleware
 
 app.add_middleware(
