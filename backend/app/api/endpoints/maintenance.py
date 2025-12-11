@@ -7,6 +7,7 @@ from app.models.rule import RuleModel
 from app.models.organization import OrganizationModel
 from app.models.alert import AlertConfigModel
 from app.models.config import GitHubConfigModel, TelegramConfigModel, GitLabTokenModel, GitLabSettingsModel
+from app.db.crud_rules import create_rule
 import json
 
 router = APIRouter()
@@ -69,10 +70,21 @@ async def import_config(
     for rule in import_data.rules:
         existing = await db.get(RuleModel, rule.id)
         if existing:
-            for key, value in rule.dict(exclude={'id'}).items():
-                setattr(existing, key, value)
+            # Manual update with mapping and defaults
+            existing.description = rule.description
+            existing.regex = rule.regex
+            existing.keywords = rule.keywords
+            existing.entropy = rule.entropy if rule.entropy is not None else 0.0
+            existing.secret_group = rule.secretGroup if rule.secretGroup is not None else 0
+            existing.path = rule.path if rule.path is not None else ""
+            existing.allowlists = [al.dict() for al in rule.allowlists]
+            existing.tags = rule.tags
+            existing.severity = rule.severity
+            existing.is_enabled = rule.is_enabled
+            existing.save_context = rule.save_context
+            existing.source = rule.source
         else:
-            db.add(RuleModel(**rule.dict()))
+            await create_rule(db, rule)
         result.rules_count += 1
         
     # Import Organizations (Upsert by Name)
