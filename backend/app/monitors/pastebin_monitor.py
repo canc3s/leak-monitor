@@ -9,7 +9,8 @@ class PastebinMonitor(BaseMonitor):
     def __init__(self, config: Dict[str, Any], matcher: RuleMatcher):
         super().__init__(config)
         self.matcher = matcher
-        self.interval = config.get("interval", 60) # Poll every 60 seconds
+        from app.core.config import settings
+        self.interval = config.get("interval", settings.MONITOR_INTERVAL_PASTEBIN) # Poll every 60 seconds
         self.base_url = "https://pastebin.com"
         self.archive_url = "https://pastebin.com/archive"
         self.processed_pastes: Set[str] = set()
@@ -142,7 +143,8 @@ class PastebinMonitor(BaseMonitor):
                     "file_path": f"Paste {paste_id}",
                     "url": f"https://pastebin.com/{paste_id}",
                     "source": "pastebin",
-                    "organization_id": organization_id
+                    "organization_id": organization_id,
+                    "context": match.get('context')
                 }
                 
                 new_finding = await create_finding(session, finding_data)

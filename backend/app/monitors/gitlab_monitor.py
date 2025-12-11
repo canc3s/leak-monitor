@@ -8,7 +8,8 @@ class GitLabMonitor(BaseMonitor):
     def __init__(self, config: Dict[str, Any], matcher: RuleMatcher):
         super().__init__(config)
         self.matcher = matcher
-        self.interval = config.get("interval", 60)
+        from app.core.config import settings
+        self.interval = config.get("interval", settings.MONITOR_INTERVAL_GITLAB)
         self.url = config.get("url", "https://gitlab.com")
         self.tokens = config.get("tokens", [])
         self.current_token_index = 0
@@ -157,7 +158,8 @@ class GitLabMonitor(BaseMonitor):
                     "file_path": file_path,
                     "url": f"{self.url}/projects/{project_id}", # Ideally deep link to commit
                     "source": "gitlab",
-                    "organization_id": organization_id
+                    "organization_id": organization_id,
+                    "context": match.get('context')
                 }
                 
                 new_finding = await create_finding(session, finding_data)

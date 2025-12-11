@@ -10,6 +10,8 @@ services:
       MYSQL_DATABASE: leak_monitor
       MYSQL_USER: leakuser
       MYSQL_PASSWORD: leakpassword
+    # ports:
+    #   - "127.0.0.1:3306:3306"
 
     volumes:
       - db_data:/var/lib/mysql
@@ -38,7 +40,6 @@ services:
     depends_on:
       - backend
     ports:
-      - "80:80"
-
+      - "127.0.0.1:80:80"
 volumes:
   db_data:

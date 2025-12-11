@@ -14,7 +14,8 @@ class PyPIMonitor(BaseMonitor):
     def __init__(self, config: Dict[str, Any], matcher: RuleMatcher):
         super().__init__(config)
         self.matcher = matcher
-        self.interval = config.get("interval", 60)
+        from app.core.config import settings
+        self.interval = config.get("interval", settings.MONITOR_INTERVAL_PYPI)
         self.rss_url = "https://pypi.org/rss/updates.xml"
         self.processed_links = set()
         # Limit processed links set size to avoid memory leak
@@ -162,7 +163,8 @@ class PyPIMonitor(BaseMonitor):
                 # 1. Check File Size (Skip > 1MB)
                 try:
                     file_size = os.path.getsize(full_path)
-                    if file_size > 1024 * 1024: # 1MB
+                    from app.core.config import settings
+                    if file_size > settings.MAX_FILE_SIZE_BYTES:
                         continue
                 except OSError:
                     continue
@@ -237,7 +239,8 @@ class PyPIMonitor(BaseMonitor):
                     "file_path": f"{package_name}@{version}/{file_path}",
                     "url": f"https://pypi.org/project/{package_name}/{version}/",
                     "source": "pypi",
-                    "organization_id": organization_id
+                    "organization_id": organization_id,
+                    "context": match.get('context')
                 }
                 
                 new_finding = await create_finding(session, finding_data)

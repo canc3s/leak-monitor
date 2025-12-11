@@ -141,7 +141,8 @@ class TelegramMonitor(BaseMonitor):
                     "file_path": f"Telegram {source_type}",
                     "url": url,
                     "source": "telegram",
-                    "organization_id": organization_id
+                    "organization_id": organization_id,
+                    "context": match.get('context')
                 }
                 
                 new_finding = await create_finding(session, finding_data)

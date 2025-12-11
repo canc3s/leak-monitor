@@ -15,7 +15,8 @@ class GitHubMonitor(BaseMonitor):
         self.keywords = config.get("keywords", ["password", "secret", "key", "token"])
         self.interval = config.get("interval", 60)
         self.keywords = config.get("keywords", ["password", "secret", "key", "token"])
-        self.interval = config.get("interval", 60)
+        from app.core.config import settings
+        self.interval = config.get("interval", settings.MONITOR_INTERVAL_GITHUB)
         # self.findings = [] # Removed in-memory storage
         
         # Scanning Options
@@ -128,6 +129,8 @@ class GitHubMonitor(BaseMonitor):
         # This runs in a thread pool
         results = []
         try:
+            from app.core.config import settings
+            time.sleep(settings.GITHUB_REQUEST_DELAY)
             code_results = self.client.search_code(query=query)
             for i, item in enumerate(code_results):
                 if i >= 10: break
@@ -168,6 +171,8 @@ class GitHubMonitor(BaseMonitor):
     def _sync_search_issues(self, query: str) -> List[Dict[str, Any]]:
         results = []
         try:
+            from app.core.config import settings
+            time.sleep(settings.GITHUB_REQUEST_DELAY)
             issue_results = self.client.search_issues(query=query)
             for i, item in enumerate(issue_results):
                 if i >= 10: break
@@ -232,7 +237,8 @@ class GitHubMonitor(BaseMonitor):
                     "file_path": item.path if source_type == "code" else f"Issue #{item.number}",
                     "url": item.html_url,
                     "source": "github",
-                    "organization_id": organization_id
+                    "organization_id": organization_id,
+                    "context": match.get('context')
                 }
                 
                 new_finding = await create_finding(session, finding_data)

@@ -79,17 +79,21 @@ class MonitorManager:
             gl_settings = await crud_config.get_gitlab_settings(session)
             gl_tokens = await crud_config.get_active_gitlab_tokens(session)
             
+            from app.core.config import settings
+            
             self.gitlab_config = {
-                "interval": 60,
+                "interval": settings.MONITOR_INTERVAL_GITLAB,
                 "url": gl_settings.url if gl_settings else "https://gitlab.com",
                 "tokens": [t.token for t in gl_tokens]
             }
 
     def _init_monitors(self):
+        from app.core.config import settings
+        
         # Initialize monitors with the matcher
         self.monitors['github'] = GitHubMonitor(
             config={
-                "interval": 60,
+                "interval": settings.MONITOR_INTERVAL_GITHUB,
                 "orgs": [], 
                 "repos": [],
                 "include_issue_comments": True,
@@ -100,7 +104,7 @@ class MonitorManager:
         )
         
         # Load GitLab Config
-        gitlab_config = {"interval": 60, "url": "https://gitlab.com"}
+        gitlab_config = {"interval": settings.MONITOR_INTERVAL_GITLAB, "url": "https://gitlab.com"}
         # We need to load from DB synchronously or pre-load in initialize.
         # Since _init_monitors is sync, we'll rely on a pre-loaded config or just default.
         # Better: Load it in initialize and pass it here, or make _init_monitors async (refactor).
@@ -111,9 +115,9 @@ class MonitorManager:
             matcher=self.matcher
         )
         self.monitors['telegram'] = TelegramMonitor(config={"channels": []}, matcher=self.matcher)
-        self.monitors['pypi'] = PyPIMonitor(config={"interval": 300}, matcher=self.matcher)
-        self.monitors['npm'] = NpmMonitor(config={"interval": 300}, matcher=self.matcher)
-        self.monitors['pastebin'] = PastebinMonitor(config={"interval": 60}, matcher=self.matcher)
+        self.monitors['pypi'] = PyPIMonitor(config={"interval": settings.MONITOR_INTERVAL_PYPI}, matcher=self.matcher)
+        self.monitors['npm'] = NpmMonitor(config={"interval": settings.MONITOR_INTERVAL_NPM}, matcher=self.matcher)
+        self.monitors['pastebin'] = PastebinMonitor(config={"interval": settings.MONITOR_INTERVAL_PASTEBIN}, matcher=self.matcher)
 
     async def _restore_monitor_states(self):
         async with AsyncSessionLocal() as session:

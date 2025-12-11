@@ -113,7 +113,10 @@ class RuleMatcher:
         findings = []
         
         # Safety: Skip huge content to prevent memory/CPU spikes
-        if len(content) > 1024 * 1024: # 1MB
+        from app.core.config import settings
+        
+        # Safety: Skip huge content to prevent memory/CPU spikes
+        if len(content) > settings.MAX_FILE_SIZE_BYTES:
             return []
         
         # 0. Global Allowlist Check (Path)
@@ -200,10 +203,14 @@ class RuleMatcher:
                 return True
         return False
 
-    def _extract_context(self, content: str, start: int, end: int, context_chars: int = 100) -> str:
+    def _extract_context(self, content: str, start: int, end: int, context_chars: int = None) -> str:
         """Extract context around the match."""
+        from app.core.config import settings
+        if context_chars is None:
+            context_chars = settings.CONTEXT_CHARS
+            
         # Calculate start and end indices for context
-        ctx_start = max(0, start - 50)
-        ctx_end = min(len(content), end + 50)
+        ctx_start = max(0, start - (context_chars // 2))
+        ctx_end = min(len(content), end + (context_chars // 2))
         
         return content[ctx_start:ctx_end]

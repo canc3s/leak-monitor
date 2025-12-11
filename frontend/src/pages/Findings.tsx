@@ -179,11 +179,11 @@ const Findings: React.FC = () => {
                         onChange={e => { setSeverityFilter(e.target.value); setPage(1); }}
                         className="px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white"
                     >
-                        <option value="">All Severities</option>
-                        <option value="critical">Critical</option>
-                        <option value="high">High</option>
-                        <option value="medium">Medium</option>
-                        <option value="low">Low</option>
+                        <option value="">{t('allSeverities')}</option>
+                        <option value="critical">{t('critical')}</option>
+                        <option value="high">{t('high')}</option>
+                        <option value="medium">{t('medium')}</option>
+                        <option value="low">{t('low')}</option>
                     </select>
 
                     <select
@@ -191,13 +191,13 @@ const Findings: React.FC = () => {
                         onChange={e => { setSourceFilter(e.target.value); setPage(1); }}
                         className="px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white"
                     >
-                        <option value="">All Sources</option>
-                        <option value="github">GitHub</option>
-                        <option value="gitlab">GitLab</option>
-                        <option value="telegram">Telegram</option>
-                        <option value="pypi">PyPI</option>
-                        <option value="npm">npm</option>
-                        <option value="pastebin">Pastebin</option>
+                        <option value="">{t('allSources')}</option>
+                        <option value="github">{t('github')}</option>
+                        <option value="gitlab">{t('gitlab')}</option>
+                        <option value="telegram">{t('telegram')}</option>
+                        <option value="pypi">{t('pypi')}</option>
+                        <option value="npm">{t('npm')}</option>
+                        <option value="pastebin">{t('pastebin')}</option>
                     </select>
 
                     <select
@@ -205,10 +205,10 @@ const Findings: React.FC = () => {
                         onChange={e => { setStatusFilter(e.target.value); setPage(1); }}
                         className="px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white"
                     >
-                        <option value="new">New Only</option>
-                        <option value="all">All Statuses</option>
-                        <option value="false_positive">False Positives</option>
-                        <option value="test_key">Test Keys</option>
+                        <option value="new">{t('newOnly')}</option>
+                        <option value="all">{t('allStatuses')}</option>
+                        <option value="false_positive">{t('falsePositives')}</option>
+                        <option value="test_key">{t('testKeys')}</option>
                     </select>
 
                     <select
@@ -216,7 +216,7 @@ const Findings: React.FC = () => {
                         onChange={e => { setOrgFilter(e.target.value); setPage(1); }}
                         className="px-3 py-2 rounded-lg border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-white"
                     >
-                        <option value="">All Organizations</option>
+                        <option value="">{t('allOrganizations')}</option>
                         {organizations.map(org => (
                             <option key={org.id} value={org.id}>{org.name}</option>
                         ))}
@@ -227,18 +227,18 @@ const Findings: React.FC = () => {
                     <table className="min-w-full divide-y divide-gray-200">
                         <thead className="bg-gray-50">
                             <tr>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Severity</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rule</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Source</th>
-                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Match</th>
-                                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('severity')}</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('ruleId')}</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('source')}</th>
+                                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('match')}</th>
+                                <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">{t('actions')}</th>
                             </tr>
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-200">
                             {paginatedFindings.length === 0 ? (
                                 <tr>
                                     <td className="px-6 py-12 text-center text-sm text-gray-500" colSpan={5}>
-                                        No findings match your filters
+                                        {t('noFindingsMatchFilter')}
                                     </td>
                                 </tr>
                             ) : (
@@ -257,10 +257,10 @@ const Findings: React.FC = () => {
                                         </td>
                                         <td className="px-6 py-4 whitespace-nowrap text-sm">
                                             <div className="flex items-center space-x-2">
-                                                <span className="capitalize text-gray-700 bg-gray-100 px-2 py-0.5 rounded text-xs">{finding.source || 'Unknown'}</span>
+                                                <span className="capitalize text-gray-700 bg-gray-100 px-2 py-0.5 rounded text-xs">{finding.source || t('unknown')}</span>
                                                 {finding.url && (
                                                     <a href={finding.url} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:text-indigo-800 hover:underline text-xs opacity-0 group-hover:opacity-100 transition-opacity">
-                                                        Link
+                                                        {t('viewDetails')}
                                                     </a>
                                                 )}
                                             </div>

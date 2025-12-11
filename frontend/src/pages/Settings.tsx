@@ -298,7 +298,7 @@ const Settings: React.FC = () => {
                             className="flex items-center space-x-2 px-4 py-2 bg-white border border-slate-200 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors"
                         >
                             <Download className="w-4 h-4" />
-                            <span>Export Configuration</span>
+                            <span>{t('exportConfiguration')}</span>
                         </button>
 
                         <div className="relative">
@@ -310,7 +310,7 @@ const Settings: React.FC = () => {
                             />
                             <button className="flex items-center space-x-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors pointer-events-none">
                                 <Upload className="w-4 h-4" />
-                                <span>Import Configuration</span>
+                                <span>{t('importConfiguration')}</span>
                             </button>
                         </div>
                     </div>

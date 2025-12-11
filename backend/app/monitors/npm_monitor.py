@@ -12,7 +12,8 @@ class NpmMonitor(BaseMonitor):
     def __init__(self, config: Dict[str, Any], matcher: RuleMatcher):
         super().__init__(config)
         self.matcher = matcher
-        self.interval = config.get("interval", 60)
+        from app.core.config import settings
+        self.interval = config.get("interval", settings.MONITOR_INTERVAL_NPM)
         self.registry_url = "https://replicate.npmjs.org"
         self.changes_url = "https://replicate.npmjs.com/_changes"
         self.last_seq = None
@@ -45,6 +46,22 @@ class NpmMonitor(BaseMonitor):
         print("npm Monitor stopped.")
 
     async def process(self):
+        if not self.last_seq:
+            print("npm Monitor: No sequence found, attempting to fetch...")
+            try:
+                async with aiohttp.ClientSession() as session:
+                    async with session.get("https://replicate.npmjs.com/") as resp:
+                        if resp.status == 200:
+                            data = await resp.json()
+                            self.last_seq = data.get("update_seq")
+                            print(f"npm Monitor: Starting from sequence {self.last_seq}")
+                        else:
+                            print(f"npm Monitor: Failed to get initial sequence: {resp.status}")
+                            return
+            except Exception as e:
+                print(f"npm Monitor: Failed to get initial sequence: {e}")
+                return
+
         if not self.last_seq:
             return
 
@@ -163,7 +180,8 @@ class NpmMonitor(BaseMonitor):
                 # 1. Check File Size (Skip > 1MB)
                 try:
                     file_size = os.path.getsize(full_path)
-                    if file_size > 1024 * 1024: # 1MB
+                    from app.core.config import settings
+                    if file_size > settings.MAX_FILE_SIZE_BYTES:
                         continue
                 except OSError:
                     continue
@@ -241,7 +259,8 @@ class NpmMonitor(BaseMonitor):
                     "file_path": f"{package_name}@{version}/{file_path}",
                     "url": f"https://www.npmjs.com/package/{package_name}/v/{version}",
                     "source": "npm",
-                    "organization_id": organization_id
+                    "organization_id": organization_id,
+                    "context": match.get('context')
                 }
                 
                 new_finding = await create_finding(session, finding_data)
