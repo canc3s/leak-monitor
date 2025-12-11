@@ -10,4 +10,9 @@ class FindingContextModel(Base):
     context = Column(Text, nullable=False, default="")
 
     # Relationship back to finding
-    finding = relationship("FindingModel", back_populates="context_data")
+    finding = relationship(
+        "FindingModel",
+        back_populates="context_data",
+        primaryjoin="FindingContextModel.finding_id==FindingModel.id",
+        foreign_keys=[finding_id]
+    )

@@ -19,4 +19,11 @@ class FindingModel(Base):
     organization_id = Column(Integer, index=True, nullable=False, default=0)
 
     # Relationship to context
-    context_data = relationship("FindingContextModel", uselist=False, back_populates="finding", cascade="all, delete-orphan")
+    context_data = relationship(
+        "FindingContextModel",
+        uselist=False,
+        back_populates="finding",
+        cascade="all, delete-orphan",
+        primaryjoin="FindingModel.id==FindingContextModel.finding_id",
+        foreign_keys="FindingContextModel.finding_id"
+    )
