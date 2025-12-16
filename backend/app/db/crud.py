@@ -59,3 +59,29 @@ async def update_finding_status(session: AsyncSession, finding_id: int, status: 
         await session.refresh(finding)
         return finding
     return None
+
+async def delete_finding(session: AsyncSession, finding_id: int):
+    stmt = select(FindingModel).where(FindingModel.id == finding_id)
+    result = await session.execute(stmt)
+    finding = result.scalar_one_or_none()
+    
+    if finding:
+        await session.delete(finding)
+        await session.commit()
+        return True
+    return False
+
+async def delete_findings(session: AsyncSession, finding_ids: list[int]):
+    # Use delete statement for bulk deletion
+    from sqlalchemy import delete
+    stmt = delete(FindingModel).where(FindingModel.id.in_(finding_ids))
+    await session.execute(stmt)
+    await session.commit()
+    return True
+
+async def delete_findings_by_rule(session: AsyncSession, rule_id: str):
+    from sqlalchemy import delete
+    stmt = delete(FindingModel).where(FindingModel.rule_id == rule_id)
+    result = await session.execute(stmt)
+    await session.commit()
+    return result.rowcount

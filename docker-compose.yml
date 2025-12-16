@@ -10,8 +10,8 @@ services:
       MYSQL_DATABASE: leak_monitor
       MYSQL_USER: leakuser
       MYSQL_PASSWORD: leakpassword
-    # ports:
-    #   - "127.0.0.1:3306:3306"
+    ports:
+      - "127.0.0.1:3306:3306"
 
     volumes:
       - db_data:/var/lib/mysql

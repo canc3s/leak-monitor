@@ -125,3 +125,23 @@ async def update_finding(finding_id: int, update: FindingUpdate, db: AsyncSessio
     if not finding:
         return {"error": "Finding not found"}
     return finding
+
+@router.delete("/{finding_id}")
+async def delete_finding(finding_id: int, db: AsyncSession = Depends(get_db)):
+    success = await crud.delete_finding(db, finding_id)
+    if not success:
+        return {"error": "Finding not found"}
+    return {"message": "Finding deleted"}
+
+class DeleteFindingsRequest(BaseModel):
+    ids: list[int]
+
+@router.delete("/")
+async def delete_findings(request: DeleteFindingsRequest, db: AsyncSession = Depends(get_db)):
+    await crud.delete_findings(db, request.ids)
+    return {"message": f"Deleted {len(request.ids)} findings"}
+
+@router.delete("/by-rule/{rule_id}")
+async def delete_findings_by_rule(rule_id: str, db: AsyncSession = Depends(get_db)):
+    count = await crud.delete_findings_by_rule(db, rule_id)
+    return {"message": f"Deleted {count} findings for rule {rule_id}"}

@@ -187,3 +187,23 @@ CREATE TABLE `finding_contexts` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT="Finding Contexts Table";
 
 SET FOREIGN_KEY_CHECKS = 1;
+
+-- Global Allowlists Table
+-- ----------------------------
+-- Table structure for global_allowlists
+-- ----------------------------
+DROP TABLE IF EXISTS `global_allowlists`;
+CREATE TABLE `global_allowlists` (
+  `id` int NOT NULL AUTO_INCREMENT COMMENT "Primary Key",
+  `type` varchar(50) NOT NULL DEFAULT "path" COMMENT "Allowlist type: path, regex, stopword",
+  `value` varchar(4000) NOT NULL DEFAULT "" COMMENT "Allowlist value",
+  `rule_id` varchar(255) NOT NULL DEFAULT "" COMMENT "Rule ID (null = global)",
+  `description` varchar(4000) NOT NULL DEFAULT "" COMMENT "Description",
+  `is_enabled` tinyint(1) NOT NULL DEFAULT 1 COMMENT "Enable Status",
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT "Creation Timestamp",
+  `updated_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT "Update Timestamp",
+  PRIMARY KEY (`id`),
+  KEY `idx_global_allowlists_id` (`id`),
+  KEY `idx_global_allowlists_type` (`type`),
+  KEY `idx_global_allowlists_rule_id` (`rule_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT="Global Allowlists Table";

@@ -7,7 +7,10 @@ from app.models.rule import RuleModel
 from app.models.organization import OrganizationModel
 from app.models.alert import AlertConfigModel
 from app.models.config import GitHubConfigModel, TelegramConfigModel, GitLabTokenModel, GitLabSettingsModel
+from app.models.allowlist import GlobalAllowlistModel
+from app.schemas.allowlist import GlobalAllowlistCreate
 from app.db.crud_rules import create_rule
+from app.db.crud_allowlist import create_allowlist
 import json
 
 router = APIRouter()
@@ -18,6 +21,7 @@ async def export_config(
     organizations: bool = True,
     alerts: bool = True,
     settings: bool = True,
+    allowlists: bool = True,
     db: AsyncSession = Depends(get_db)
 ):
     """Export system configuration with optional filtering."""
@@ -48,6 +52,10 @@ async def export_config(
         
         # Fetch Telegram Config
         export_data.telegram_config = (await db.execute(select(TelegramConfigModel))).scalars().first()
+        
+    # Fetch Allowlists
+    if allowlists:
+        export_data.allowlists = (await db.execute(select(GlobalAllowlistModel))).scalars().all()
     
     return export_data
 
@@ -138,10 +146,34 @@ async def import_config(
         result.settings_updated = True
         
     # Import Telegram Config
-    if import_data.telegram_config:
-        await db.execute(delete(TelegramConfigModel))
         db.add(TelegramConfigModel(**import_data.telegram_config.dict(exclude={'id'})))
         result.settings_updated = True
+        
+    # Import Allowlists (Upsert by Type and Value)
+    for allowlist in import_data.allowlists:
+        # Check if exists
+        stmt = select(GlobalAllowlistModel).where(
+            GlobalAllowlistModel.type == allowlist.type,
+            GlobalAllowlistModel.value == allowlist.value,
+            GlobalAllowlistModel.rule_id == allowlist.rule_id
+        )
+        existing = (await db.execute(stmt)).scalars().first()
+        
+        if existing:
+            existing.description = allowlist.description
+            existing.is_enabled = allowlist.is_enabled
+        else:
+            # We can use create_allowlist but it commits. Let's add to session directly to commit once at end.
+            # But create_allowlist expects schema.
+            # Let's just create model directly.
+            db.add(GlobalAllowlistModel(
+                type=allowlist.type,
+                value=allowlist.value,
+                rule_id=allowlist.rule_id,
+                description=allowlist.description,
+                is_enabled=allowlist.is_enabled
+            ))
+        result.allowlists_count += 1
         
     await db.commit()
     return result

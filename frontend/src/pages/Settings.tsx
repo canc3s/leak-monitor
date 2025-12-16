@@ -55,7 +55,8 @@ const Settings: React.FC = () => {
         rules: true,
         organizations: true,
         alerts: true,
-        settings: true
+        settings: true,
+        allowlists: true
     });
 
     const fetchData = async () => {
@@ -219,8 +220,8 @@ const Settings: React.FC = () => {
             const res = await axios.post('/api/maintenance/import', formData, {
                 headers: { 'Content-Type': 'multipart/form-data' }
             });
-            const { rules_count, organizations_count, alerts_count, github_tokens_count, gitlab_tokens_count } = res.data;
-            success(`Import Successful!\n\nImported/Updated:\n- Rules: ${rules_count}\n- Organizations: ${organizations_count}\n- Alerts: ${alerts_count}\n- GitHub Tokens: ${github_tokens_count}\n- GitLab Tokens: ${gitlab_tokens_count}`);
+            const { rules_count, organizations_count, alerts_count, github_tokens_count, gitlab_tokens_count, allowlists_count } = res.data;
+            success(`Import Successful!\n\nImported/Updated:\n- Rules: ${rules_count}\n- Allowlists: ${allowlists_count}\n- Organizations: ${organizations_count}\n- Alerts: ${alerts_count}\n- GitHub Tokens: ${github_tokens_count}\n- GitLab Tokens: ${gitlab_tokens_count}`);
             fetchData();
         } catch (error) {
             toastError('Import failed: ' + ((error as any).response?.data?.detail || 'Unknown error'));
@@ -288,6 +289,15 @@ const Settings: React.FC = () => {
                                     className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                                 />
                                 <span className="text-sm text-slate-700">Settings</span>
+                            </label>
+                            <label className="flex items-center space-x-2 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    checked={exportOptions.allowlists}
+                                    onChange={e => setExportOptions({ ...exportOptions, allowlists: e.target.checked })}
+                                    className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                                />
+                                <span className="text-sm text-slate-700">Allowlists</span>
                             </label>
                         </div>
                     </div>

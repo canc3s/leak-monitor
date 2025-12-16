@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Search, ChevronLeft, ChevronRight, Eye, Copy, Check, FileText } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, Eye, Copy, Check, FileText, Trash2 } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import { useToast } from '../components/ui/Toast';
 import Modal from '../components/ui/Modal';
+import ConfirmDialog from '../components/ui/ConfirmDialog';
 
 interface Finding {
     id: number;
@@ -49,6 +50,17 @@ const Findings: React.FC = () => {
     const [ruleStats, setRuleStats] = useState<RuleStat[]>([]);
     const [selectedFinding, setSelectedFinding] = useState<Finding | null>(null);
     const [copied, setCopied] = useState(false);
+
+    // Delete State
+    const [selectedFindings, setSelectedFindings] = useState<Set<number>>(new Set());
+    const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+    const [findingToDelete, setFindingToDelete] = useState<Finding | null>(null);
+    const [selectedFindings, setSelectedFindings] = useState<Set<number>>(new Set());
+    const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+    const [findingToDelete, setFindingToDelete] = useState<Finding | null>(null);
+    const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
+    const [isClearRuleOpen, setIsClearRuleOpen] = useState(false);
+    const [ruleToClear, setRuleToClear] = useState<string | null>(null);
 
     const fetchFindings = async () => {
         try {
@@ -113,6 +125,67 @@ const Findings: React.FC = () => {
         setTimeout(() => setCopied(false), 2000);
     };
 
+    const handleSelectAll = (e: React.ChangeEvent<HTMLInputElement>) => {
+        if (e.target.checked) {
+            const allIds = new Set(paginatedFindings.map(f => f.id));
+            setSelectedFindings(allIds);
+        } else {
+            setSelectedFindings(new Set());
+        }
+    };
+
+    const handleSelectFinding = (id: number) => {
+        const newSelected = new Set(selectedFindings);
+        if (newSelected.has(id)) {
+            newSelected.delete(id);
+        } else {
+            newSelected.add(id);
+        }
+        setSelectedFindings(newSelected);
+    };
+
+    const handleDelete = async () => {
+        if (!findingToDelete) return;
+        try {
+            await axios.delete(`/api/findings/${findingToDelete.id}`);
+            success('Finding deleted');
+            setFindings(findings.filter(f => f.id !== findingToDelete.id));
+            setIsDeleteOpen(false);
+            setFindingToDelete(null);
+        } catch (err) {
+            toastError('Failed to delete finding');
+        }
+    };
+
+    const handleBulkDelete = async () => {
+        try {
+            await axios.delete('/api/findings/', { data: { ids: Array.from(selectedFindings) } });
+            success(`Deleted ${selectedFindings.size} findings`);
+            setFindings(findings.filter(f => !selectedFindings.has(f.id)));
+            setSelectedFindings(new Set());
+            setIsBulkDeleteOpen(false);
+        } catch (err) {
+            toastError('Failed to delete findings');
+        }
+    };
+
+    const handleClearRule = async () => {
+        if (!ruleToClear) return;
+        try {
+            await axios.delete(`/api/findings/by-rule/${ruleToClear}`);
+            success(`Cleared all findings for rule ${ruleToClear}`);
+            setFindings(findings.filter(f => f.rule_id !== ruleToClear));
+            setRuleStats(ruleStats.filter(s => s.rule_id !== ruleToClear));
+            setIsClearRuleOpen(false);
+            setRuleToClear(null);
+            if (ruleFilter === ruleToClear) {
+                setRuleFilter('');
+            }
+        } catch (err) {
+            toastError('Failed to clear findings');
+        }
+    };
+
     if (loading) {
         return <div className="p-8 text-center text-gray-500">{t('loading')}</div>;
     }
@@ -127,6 +200,15 @@ const Findings: React.FC = () => {
                     </h1>
                     <p className="text-gray-500 mt-1">{t('reviewAndManageDetectedLeaks')}</p>
                 </div>
+                {selectedFindings.size > 0 && (
+                    <button
+                        onClick={() => setIsBulkDeleteOpen(true)}
+                        className="flex items-center px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors shadow-sm"
+                    >
+                        <Trash2 className="w-4 h-4 mr-2" />
+                        Delete Selected ({selectedFindings.size})
+                    </button>
+                )}
             </div>
 
             {/* Rule Stats / Quick Filters */}
@@ -142,20 +224,35 @@ const Findings: React.FC = () => {
                         {t('allFindings')}
                     </button>
                     {ruleStats.map(stat => (
-                        <button
-                            key={stat.rule_id}
-                            onClick={() => { setRuleFilter(stat.rule_id === ruleFilter ? '' : stat.rule_id); setPage(1); }}
-                            className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors border flex items-center gap-2 whitespace-nowrap ${ruleFilter === stat.rule_id
-                                ? 'bg-indigo-600 text-white border-indigo-600'
-                                : 'bg-white text-gray-600 border-gray-200 hover:border-indigo-300'
-                                }`}
-                        >
-                            <span>{stat.rule_id}</span>
-                            <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${ruleFilter === stat.rule_id ? 'bg-indigo-500 text-white' : 'bg-gray-100 text-gray-500'
-                                }`}>
-                                {stat.count}
-                            </span>
-                        </button>
+                        <div key={stat.rule_id} className="flex items-center">
+                            <button
+                                onClick={() => { setRuleFilter(stat.rule_id === ruleFilter ? '' : stat.rule_id); setPage(1); }}
+                                className={`px-3 py-1.5 rounded-l-full text-xs font-medium transition-colors border-y border-l flex items-center gap-2 whitespace-nowrap ${ruleFilter === stat.rule_id
+                                    ? 'bg-indigo-600 text-white border-indigo-600'
+                                    : 'bg-white text-gray-600 border-gray-200 hover:border-indigo-300'
+                                    }`}
+                            >
+                                <span>{stat.rule_id}</span>
+                                <span className={`px-1.5 py-0.5 rounded-full text-[10px] ${ruleFilter === stat.rule_id ? 'bg-indigo-500 text-white' : 'bg-gray-100 text-gray-500'
+                                    }`}>
+                                    {stat.count}
+                                </span>
+                            </button>
+                            <button
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    setRuleToClear(stat.rule_id);
+                                    setIsClearRuleOpen(true);
+                                }}
+                                className={`px-2 py-1.5 rounded-r-full border-y border-r text-xs font-medium transition-colors flex items-center justify-center ${ruleFilter === stat.rule_id
+                                    ? 'bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700'
+                                    : 'bg-white text-gray-400 border-gray-200 hover:text-red-600 hover:bg-red-50 hover:border-red-200'
+                                    }`}
+                                title="Clear all findings for this rule"
+                            >
+                                <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                        </div>
                     ))}
                 </div>
             </div>
@@ -227,6 +324,14 @@ const Findings: React.FC = () => {
                     <table className="min-w-full divide-y divide-gray-200">
                         <thead className="bg-gray-50">
                             <tr>
+                                <th className="px-6 py-3 w-4">
+                                    <input
+                                        type="checkbox"
+                                        checked={paginatedFindings.length > 0 && selectedFindings.size === paginatedFindings.length}
+                                        onChange={handleSelectAll}
+                                        className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                                    />
+                                </th>
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('severity')}</th>
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('ruleId')}</th>
                                 <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">{t('source')}</th>
@@ -244,6 +349,14 @@ const Findings: React.FC = () => {
                             ) : (
                                 paginatedFindings.map((finding, index) => (
                                     <tr key={index} className="hover:bg-gray-50 transition-colors group">
+                                        <td className="px-6 py-4 whitespace-nowrap">
+                                            <input
+                                                type="checkbox"
+                                                checked={selectedFindings.has(finding.id)}
+                                                onChange={() => handleSelectFinding(finding.id)}
+                                                className="rounded border-gray-300 text-indigo-600 focus:ring-indigo-500"
+                                            />
+                                        </td>
                                         <td className="px-6 py-4 whitespace-nowrap">
                                             <span className={`px-2.5 py-0.5 inline-flex text-xs font-medium rounded-full 
                         ${finding.severity === 'high' || finding.severity === 'critical' ? 'bg-red-100 text-red-800' :
@@ -277,9 +390,18 @@ const Findings: React.FC = () => {
                                         <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                             <button
                                                 onClick={() => setSelectedFinding(finding)}
-                                                className="text-gray-400 hover:text-indigo-600 transition-colors"
+                                                className="text-gray-400 hover:text-indigo-600 transition-colors mr-2"
                                             >
                                                 <Eye className="w-5 h-5" />
+                                            </button>
+                                            <button
+                                                onClick={() => {
+                                                    setFindingToDelete(finding);
+                                                    setIsDeleteOpen(true);
+                                                }}
+                                                className="text-gray-400 hover:text-red-600 transition-colors"
+                                            >
+                                                <Trash2 className="w-5 h-5" />
                                             </button>
                                         </td>
                                     </tr>
@@ -453,6 +575,34 @@ const Findings: React.FC = () => {
                     </div>
                 )}
             </Modal>
+
+            <ConfirmDialog
+                isOpen={isDeleteOpen}
+                onClose={() => setIsDeleteOpen(false)}
+                onConfirm={handleDelete}
+                title="Delete Finding"
+                message="Are you sure you want to delete this finding? This action cannot be undone."
+                type="danger"
+            />
+
+            <ConfirmDialog
+                isOpen={isBulkDeleteOpen}
+                onClose={() => setIsBulkDeleteOpen(false)}
+                onConfirm={handleBulkDelete}
+                title="Delete Selected Findings"
+                message={`Are you sure you want to delete ${selectedFindings.size} findings? This action cannot be undone.`}
+                message={`Are you sure you want to delete ${selectedFindings.size} findings? This action cannot be undone.`}
+                type="danger"
+            />
+
+            <ConfirmDialog
+                isOpen={isClearRuleOpen}
+                onClose={() => setIsClearRuleOpen(false)}
+                onConfirm={handleClearRule}
+                title={`Clear Rule: ${ruleToClear}`}
+                message={`Are you sure you want to delete ALL findings for rule "${ruleToClear}"? This action cannot be undone.`}
+                type="danger"
+            />
         </div >
     );
 };

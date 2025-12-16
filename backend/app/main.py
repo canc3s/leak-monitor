@@ -1,7 +1,7 @@
 import asyncio
 from fastapi import FastAPI
 from contextlib import asynccontextmanager
-from app.api.endpoints import findings, rules, control, config, history, organizations, alerts, maintenance
+from app.api.endpoints import findings, rules, control, config, history, organizations, alerts, maintenance, allowlists
 from app.core.state import state
 
 @asynccontextmanager
@@ -66,12 +66,18 @@ def read_root():
         "pastebin_monitor": pastebin_status
     }
 
+@app.get("/api/")
+@app.get("/api")
+async def read_api_root():
+    return read_root()
 
-app.include_router(findings.router, prefix="/findings", tags=["findings"])
-app.include_router(rules.router, prefix="/rules", tags=["rules"])
-app.include_router(control.router, prefix="/control", tags=["control"])
-app.include_router(config.router, prefix="/config", tags=["config"])
-app.include_router(history.router, prefix="/history", tags=["history"])
-app.include_router(organizations.router, prefix="/organizations", tags=["organizations"])
-app.include_router(alerts.router, prefix="/alerts", tags=["alerts"])
-app.include_router(maintenance.router, prefix="/maintenance", tags=["maintenance"])
+
+app.include_router(findings.router, prefix="/api/findings", tags=["findings"])
+app.include_router(rules.router, prefix="/api/rules", tags=["rules"])
+app.include_router(control.router, prefix="/api/control", tags=["control"])
+app.include_router(config.router, prefix="/api/config", tags=["config"])
+app.include_router(history.router, prefix="/api/history", tags=["history"])
+app.include_router(organizations.router, prefix="/api/organizations", tags=["organizations"])
+app.include_router(alerts.router, prefix="/api/alerts", tags=["alerts"])
+app.include_router(maintenance.router, prefix="/api/maintenance", tags=["maintenance"])
+app.include_router(allowlists.router, prefix="/api/allowlists", tags=["allowlists"])

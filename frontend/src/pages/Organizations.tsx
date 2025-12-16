@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import { Plus, Edit2, Trash2, Building } from 'lucide-react';
+import { Plus, Edit2, Trash2, Building, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import { useToast } from '../components/ui/Toast';
 import Modal from '../components/ui/Modal';
@@ -21,6 +21,10 @@ const Organizations: React.FC = () => {
     const [isModalOpen, setIsModalOpen] = useState(false);
     const [isEditing, setIsEditing] = useState(false);
     const [isLoading, setIsLoading] = useState(true);
+
+    // Pagination State
+    const [page, setPage] = useState(1);
+    const [limit, setLimit] = useState(10);
 
     // Confirm Dialog State
     const [deleteId, setDeleteId] = useState<number | null>(null);
@@ -99,6 +103,11 @@ const Organizations: React.FC = () => {
         return <div className="p-8 text-center text-gray-500">{t('loading')}</div>;
     }
 
+    // Client-side Pagination
+    const totalItems = organizations.length;
+    const totalPages = Math.ceil(totalItems / limit);
+    const paginatedOrganizations = organizations.slice((page - 1) * limit, page * limit);
+
     return (
         <div className="p-6 max-w-6xl mx-auto">
             <div className="flex justify-between items-center mb-8">
@@ -136,7 +145,7 @@ const Organizations: React.FC = () => {
                                 </td>
                             </tr>
                         ) : (
-                            organizations.map((org) => (
+                            paginatedOrganizations.map((org) => (
                                 <tr key={org.id} className="hover:bg-gray-50 transition-colors">
                                     <td className="px-6 py-4 whitespace-nowrap">
                                         <div className="text-sm font-medium text-gray-900">{org.name}</div>
@@ -170,6 +179,42 @@ const Organizations: React.FC = () => {
                         )}
                     </tbody>
                 </table>
+            </div>
+
+            {/* Pagination Controls */}
+            <div className="bg-gray-50 px-6 py-4 border-t border-gray-200 flex items-center justify-between rounded-b-xl">
+                <div className="flex items-center space-x-4">
+                    <span className="text-sm text-gray-500">
+                        Showing {((page - 1) * limit) + 1} to {Math.min(page * limit, totalItems)} of {totalItems} entries
+                    </span>
+                    <select
+                        value={limit}
+                        onChange={(e) => { setLimit(Number(e.target.value)); setPage(1); }}
+                        className="text-sm border-gray-300 rounded-lg focus:ring-indigo-500 focus:border-indigo-500"
+                    >
+                        <option value={10}>10 per page</option>
+                        <option value={20}>20 per page</option>
+                        <option value={50}>50 per page</option>
+                        <option value={100}>100 per page</option>
+                    </select>
+                </div>
+
+                <div className="flex space-x-2">
+                    <button
+                        onClick={() => setPage(p => Math.max(1, p - 1))}
+                        disabled={page === 1}
+                        className="p-2 rounded-lg hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                        <ChevronLeft className="w-5 h-5 text-gray-600" />
+                    </button>
+                    <button
+                        onClick={() => setPage(p => p + 1)}
+                        disabled={page >= totalPages}
+                        className="p-2 rounded-lg hover:bg-gray-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    >
+                        <ChevronRight className="w-5 h-5 text-gray-600" />
+                    </button>
+                </div>
             </div>
 
             {/* Modal */}

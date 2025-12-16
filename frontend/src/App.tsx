@@ -7,6 +7,7 @@ import Rules from './pages/Rules';
 import Organizations from './pages/Organizations';
 import Alerts from './pages/Alerts';
 import Settings from './pages/Settings';
+import Allowlists from './pages/Allowlists';
 
 import Findings from './pages/Findings';
 
@@ -20,8 +21,9 @@ function App() {
               <Route index element={<Dashboard />} />
               <Route path="rules" element={<Rules />} />
               <Route path="organizations" element={<Organizations />} />
-              <Route path="alerts" element={<Alerts />} />
+              <Route path="/alerts" element={<Alerts />} />
               <Route path="settings" element={<Settings />} />
+              <Route path="/allowlists" element={<Allowlists />} />
               <Route path="findings" element={<Findings />} />
             </Route>
           </Routes>

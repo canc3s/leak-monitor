@@ -4,32 +4,57 @@ from typing import List, Dict, Optional, Set
 from app.schemas.rule import Rule, Allowlist
 
 class RuleMatcher:
-    def __init__(self, rules: List[Rule], global_allowlist: Optional[Allowlist] = None):
+    def __init__(self, rules: List[Rule]):
         self.rules = rules
-        self.global_allowlist = global_allowlist or Allowlist()
+        self.global_allowlists = []
+        self.rule_allowlists = {} # rule_id -> list of allowlists
         self._compile_rules()
-        self._compile_global_allowlist()
+        self._compile_global_allowlists()
+
+    async def load_global_allowlists(self, session):
+        from app.db.crud_allowlist import get_all_enabled_allowlists
+        self.global_allowlists = []
+        self.rule_allowlists = {}
+        
+        all_allowlists = await get_all_enabled_allowlists(session)
+        
+        for al in all_allowlists:
+            if al.rule_id:
+                if al.rule_id not in self.rule_allowlists:
+                    self.rule_allowlists[al.rule_id] = []
+                self.rule_allowlists[al.rule_id].append(al)
+            else:
+                self.global_allowlists.append(al)
+                
+        self._compile_global_allowlists()
+        # Re-compile rules to include new rule-specific allowlists
+        self._compile_rules()
+        print(f"RuleMatcher updated with {len(self.global_allowlists)} global allowlists and {sum(len(v) for v in self.rule_allowlists.values())} rule-specific allowlists.")
 
     def update_rules(self, rules: List[Rule]):
         self.rules = rules
         self._compile_rules()
         print(f"RuleMatcher updated with {len(rules)} rules.")
 
-    def _compile_global_allowlist(self):
+    def _compile_global_allowlists(self):
         self.compiled_global_allowlist = {
             "regexes": [],
-            "paths": []
+            "paths": [],
+            "stopwords": []
         }
-        for pattern in self.global_allowlist.regexes:
-            try:
-                self.compiled_global_allowlist["regexes"].append(re.compile(pattern, re.IGNORECASE))
-            except re.error:
-                pass
-        for pattern in self.global_allowlist.paths:
-            try:
-                self.compiled_global_allowlist["paths"].append(re.compile(pattern, re.IGNORECASE))
-            except re.error:
-                pass
+        for item in self.global_allowlists:
+            if item.type == "regex":
+                try:
+                    self.compiled_global_allowlist["regexes"].append(re.compile(item.value, re.IGNORECASE))
+                except re.error:
+                    pass
+            elif item.type == "path":
+                try:
+                    self.compiled_global_allowlist["paths"].append(re.compile(item.value, re.IGNORECASE))
+                except re.error:
+                    pass
+            elif item.type == "stopword":
+                self.compiled_global_allowlist["stopwords"].append(item.value.lower())
 
     def _sanitize_regex(self, regex: str) -> str:
         """
@@ -84,7 +109,7 @@ class RuleMatcher:
                 except re.error:
                     pass
 
-            # Compile Allowlist Regexes
+            # Compile Allowlist Regexes (From Rule JSON)
             for allowlist in rule.allowlists:
                 for pattern in allowlist.regexes:
                     try:
@@ -96,6 +121,27 @@ class RuleMatcher:
                         compiled_rule["allowlist_paths"].append(re.compile(pattern, re.IGNORECASE))
                     except re.error:
                         pass
+
+            # Compile Allowlist Regexes (From GlobalAllowlist DB - Rule Specific)
+            if rule.id in self.rule_allowlists:
+                for al in self.rule_allowlists[rule.id]:
+                    if al.type == "regex":
+                        try:
+                            compiled_rule["allowlist_regexes"].append(re.compile(al.value, re.IGNORECASE))
+                        except re.error:
+                            pass
+                    elif al.type == "path":
+                        try:
+                            compiled_rule["allowlist_paths"].append(re.compile(al.value, re.IGNORECASE))
+                        except re.error:
+                            pass
+                    elif al.type == "stopword":
+                        # Add to keywords set or handle separately?
+                        # Stopwords are usually checked against the match.
+                        # We need a place to store rule-specific stopwords.
+                        if "allowlist_stopwords" not in compiled_rule:
+                            compiled_rule["allowlist_stopwords"] = []
+                        compiled_rule["allowlist_stopwords"].append(al.value.lower())
             
             self.compiled_rules.append(compiled_rule)
 
@@ -194,13 +240,28 @@ class RuleMatcher:
             for path_regex in compiled_rule["allowlist_paths"]:
                 if path_regex.search(file_path):
                     return True
+        
+        # Check Rule Allowlist Stopwords
+        if "allowlist_stopwords" in compiled_rule:
+            secret_lower = secret.lower()
+            for stopword in compiled_rule["allowlist_stopwords"]:
+                if stopword in secret_lower:
+                    return True
                     
         return False
 
     def _is_globally_allowed(self, secret: str) -> bool:
+        # Check Regexes
         for regex in self.compiled_global_allowlist["regexes"]:
             if regex.search(secret):
                 return True
+        
+        # Check Stopwords
+        secret_lower = secret.lower()
+        for stopword in self.compiled_global_allowlist["stopwords"]:
+            if stopword in secret_lower:
+                return True
+                
         return False
 
     def _extract_context(self, content: str, start: int, end: int, context_chars: int = None) -> str:
