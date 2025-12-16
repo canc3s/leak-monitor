@@ -55,9 +55,6 @@ const Findings: React.FC = () => {
     const [selectedFindings, setSelectedFindings] = useState<Set<number>>(new Set());
     const [isDeleteOpen, setIsDeleteOpen] = useState(false);
     const [findingToDelete, setFindingToDelete] = useState<Finding | null>(null);
-    const [selectedFindings, setSelectedFindings] = useState<Set<number>>(new Set());
-    const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-    const [findingToDelete, setFindingToDelete] = useState<Finding | null>(null);
     const [isBulkDeleteOpen, setIsBulkDeleteOpen] = useState(false);
     const [isClearRuleOpen, setIsClearRuleOpen] = useState(false);
     const [ruleToClear, setRuleToClear] = useState<string | null>(null);
@@ -590,7 +587,6 @@ const Findings: React.FC = () => {
                 onClose={() => setIsBulkDeleteOpen(false)}
                 onConfirm={handleBulkDelete}
                 title="Delete Selected Findings"
-                message={`Are you sure you want to delete ${selectedFindings.size} findings? This action cannot be undone.`}
                 message={`Are you sure you want to delete ${selectedFindings.size} findings? This action cannot be undone.`}
                 type="danger"
             />
