@@ -11,7 +11,7 @@ class AllowlistType(str, Enum):
 class GlobalAllowlistBase(BaseModel):
     type: AllowlistType
     value: str
-    rule_id: Optional[str] = None
+    rule_id: str = ""  # Empty string for global, rule ID for rule-specific
     description: str = ""
     is_enabled: bool = True
 
@@ -21,7 +21,7 @@ class GlobalAllowlistCreate(GlobalAllowlistBase):
 class GlobalAllowlistUpdate(BaseModel):
     type: Optional[AllowlistType] = None
     value: Optional[str] = None
-    rule_id: Optional[str] = None
+    rule_id: Optional[str] = None  # Can be set to empty string for global
     description: Optional[str] = None
     is_enabled: Optional[bool] = None
 

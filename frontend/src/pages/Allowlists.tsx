@@ -368,7 +368,7 @@ const Allowlists: React.FC = () => {
                             value={currentAllowlist.rule_id ? 'rule' : 'global'}
                             onChange={(e) => {
                                 if (e.target.value === 'global') {
-                                    setCurrentAllowlist({ ...currentAllowlist, rule_id: undefined });
+                                    setCurrentAllowlist({ ...currentAllowlist, rule_id: '' });
                                 } else {
                                     // If switching to rule, we need a rule ID. For now, leave empty or prompt.
                                     // Ideally we should have a dropdown of rules.

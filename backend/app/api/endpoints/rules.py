@@ -103,7 +103,7 @@ async def sync_rules(url: str = "https://raw.githubusercontent.com/gitleaks/gitl
                 stmt = select(GlobalAllowlistModel).where(
                     GlobalAllowlistModel.type == "path",
                     GlobalAllowlistModel.value == path,
-                    GlobalAllowlistModel.rule_id == None
+                    GlobalAllowlistModel.rule_id == ""
                 )
                 existing = (await db.execute(stmt)).scalars().first()
                 
@@ -122,7 +122,7 @@ async def sync_rules(url: str = "https://raw.githubusercontent.com/gitleaks/gitl
                 stmt = select(GlobalAllowlistModel).where(
                     GlobalAllowlistModel.type == "regex",
                     GlobalAllowlistModel.value == regex,
-                    GlobalAllowlistModel.rule_id == None
+                    GlobalAllowlistModel.rule_id == ""
                 )
                 existing = (await db.execute(stmt)).scalars().first()
                 
@@ -141,7 +141,7 @@ async def sync_rules(url: str = "https://raw.githubusercontent.com/gitleaks/gitl
                 stmt = select(GlobalAllowlistModel).where(
                     GlobalAllowlistModel.type == "stopword",
                     GlobalAllowlistModel.value == stopword,
-                    GlobalAllowlistModel.rule_id == None
+                    GlobalAllowlistModel.rule_id == ""
                 )
                 existing = (await db.execute(stmt)).scalars().first()
                 
@@ -238,7 +238,7 @@ async def seed_local_rules(db: AsyncSession = Depends(get_db)):
                 stmt = select(GlobalAllowlistModel).where(
                     GlobalAllowlistModel.type == "path",
                     GlobalAllowlistModel.value == path,
-                    GlobalAllowlistModel.rule_id == None
+                    GlobalAllowlistModel.rule_id == ""
                 )
                 existing = (await db.execute(stmt)).scalars().first()
                 
@@ -255,7 +255,7 @@ async def seed_local_rules(db: AsyncSession = Depends(get_db)):
                 stmt = select(GlobalAllowlistModel).where(
                     GlobalAllowlistModel.type == "regex",
                     GlobalAllowlistModel.value == regex,
-                    GlobalAllowlistModel.rule_id == None
+                    GlobalAllowlistModel.rule_id == ""
                 )
                 existing = (await db.execute(stmt)).scalars().first()
                 
@@ -272,7 +272,7 @@ async def seed_local_rules(db: AsyncSession = Depends(get_db)):
                 stmt = select(GlobalAllowlistModel).where(
                     GlobalAllowlistModel.type == "stopword",
                     GlobalAllowlistModel.value == stopword,
-                    GlobalAllowlistModel.rule_id == None
+                    GlobalAllowlistModel.rule_id == ""
                 )
                 existing = (await db.execute(stmt)).scalars().first()
                 
