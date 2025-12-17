@@ -33,6 +33,11 @@ interface RuleStat {
 
 const Findings: React.FC = () => {
     const { t } = useI18n();
+    const format = (key: string, vars?: Record<string, any>) => {
+        const raw = t(key);
+        if (!vars) return raw;
+        return raw.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+    };
     const { success, error: toastError } = useToast();
     const [findings, setFindings] = useState<Finding[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
@@ -145,24 +150,24 @@ const Findings: React.FC = () => {
         if (!findingToDelete) return;
         try {
             await axios.delete(`/api/findings/${findingToDelete.id}`);
-            success('Finding deleted');
+            success(t('findingDeleted'));
             setFindings(findings.filter(f => f.id !== findingToDelete.id));
             setIsDeleteOpen(false);
             setFindingToDelete(null);
         } catch (err) {
-            toastError('Failed to delete finding');
+            toastError(t('failedToDeleteFinding'));
         }
     };
 
     const handleBulkDelete = async () => {
         try {
             await axios.delete('/api/findings/', { data: { ids: Array.from(selectedFindings) } });
-            success(`Deleted ${selectedFindings.size} findings`);
+            success(format('deletedFindings', { n: selectedFindings.size }));
             setFindings(findings.filter(f => !selectedFindings.has(f.id)));
             setSelectedFindings(new Set());
             setIsBulkDeleteOpen(false);
         } catch (err) {
-            toastError('Failed to delete findings');
+            toastError(t('failedToDeleteFindings'));
         }
     };
 
@@ -170,7 +175,7 @@ const Findings: React.FC = () => {
         if (!ruleToClear) return;
         try {
             await axios.delete(`/api/findings/by-rule/${ruleToClear}`);
-            success(`Cleared all findings for rule ${ruleToClear}`);
+            success(format('clearedFindingsForRule', { rule: ruleToClear }));
             setFindings(findings.filter(f => f.rule_id !== ruleToClear));
             setRuleStats(ruleStats.filter(s => s.rule_id !== ruleToClear));
             setIsClearRuleOpen(false);
@@ -179,7 +184,7 @@ const Findings: React.FC = () => {
                 setRuleFilter('');
             }
         } catch (err) {
-            toastError('Failed to clear findings');
+            toastError(t('failedToClearFindings'));
         }
     };
 
@@ -203,7 +208,7 @@ const Findings: React.FC = () => {
                         className="flex items-center px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors shadow-sm"
                     >
                         <Trash2 className="w-4 h-4 mr-2" />
-                        Delete Selected ({selectedFindings.size})
+                        {format('deleteSelected', { n: selectedFindings.size })}
                     </button>
                 )}
             </div>
@@ -245,7 +250,7 @@ const Findings: React.FC = () => {
                                     ? 'bg-indigo-600 text-white border-indigo-600 hover:bg-indigo-700'
                                     : 'bg-white text-gray-400 border-gray-200 hover:text-red-600 hover:bg-red-50 hover:border-red-200'
                                     }`}
-                                title="Clear all findings for this rule"
+                                title={t('clearRuleTooltip')}
                             >
                                 <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -412,7 +417,7 @@ const Findings: React.FC = () => {
                 <div className="bg-gray-50 px-6 py-3 border-t border-gray-200 flex items-center justify-between">
                     <div className="flex items-center space-x-4">
                         <span className="text-sm text-gray-500">
-                            Showing {((page - 1) * limit) + 1} to {Math.min(page * limit, totalItems)} of {totalItems} findings
+                            {format('showingEntries', { start: ((page - 1) * limit) + 1, end: Math.min(page * limit, totalItems), total: totalItems })}
                         </span>
                         <select
                             value={limit}
@@ -448,7 +453,7 @@ const Findings: React.FC = () => {
             <Modal
                 isOpen={!!selectedFinding}
                 onClose={() => setSelectedFinding(null)}
-                title="Finding Details"
+                title={t('findingDetailsTitle')}
                 maxWidth="max-w-3xl"
             >
                 {selectedFinding && (
@@ -465,28 +470,28 @@ const Findings: React.FC = () => {
 
                         <div className="grid grid-cols-3 gap-6">
                             <div>
-                                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Rule ID</label>
+                                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('ruleId')}</label>
                                 <div className="text-sm font-mono text-gray-900 mt-1 bg-gray-50 px-2 py-1 rounded inline-block border border-gray-200">{selectedFinding.rule_id}</div>
                             </div>
                             <div>
-                                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Source</label>
+                                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('source')}</label>
                                 <div className="text-sm text-gray-900 mt-1 flex items-center gap-2">
-                                    <span className="capitalize font-medium">{selectedFinding.source || 'Unknown'}</span>
+                                    <span className="capitalize font-medium">{selectedFinding.source || t('unknown')}</span>
                                     {selectedFinding.url && (
                                         <a href={selectedFinding.url} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline text-xs flex items-center gap-1">
-                                            External Link <ChevronRight className="w-3 h-3" />
+                                            {t('externalLink')} <ChevronRight className="w-3 h-3" />
                                         </a>
                                     )}
                                 </div>
                             </div>
                             <div>
-                                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Finding Time</label>
+                                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('findingTime')}</label>
                                 <div className="text-sm text-gray-900 mt-1">
                                     {new Date(selectedFinding.timestamp * 1000).toLocaleString()}
                                 </div>
                             </div>
                             <div className="col-span-3">
-                                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">File Path / Context</label>
+                                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('filePathContext')}</label>
                                 <div className="text-sm font-mono text-gray-700 mt-1 break-all bg-gray-50 p-3 rounded-lg border border-gray-200">
                                     {selectedFinding.file_path || 'N/A'}
                                 </div>
@@ -495,13 +500,13 @@ const Findings: React.FC = () => {
 
                         <div>
                             <div className="flex justify-between items-center mb-2">
-                                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Matched Content</label>
+                                <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('matchedContent')}</label>
                                 <button
                                     onClick={() => copyToClipboard(selectedFinding.match)}
                                     className="flex items-center gap-1.5 text-xs font-medium text-indigo-600 hover:text-indigo-800 transition-colors"
                                 >
                                     {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                                    {copied ? 'Copied!' : 'Copy to clipboard'}
+                                    {copied ? t('copied') : t('copy')}
                                 </button>
                             </div>
                             <div className="bg-slate-900 rounded-lg p-4 overflow-x-auto shadow-inner">
@@ -515,7 +520,7 @@ const Findings: React.FC = () => {
                         {selectedFinding.context && (
                             <div>
                                 <div className="flex justify-between items-center mb-2">
-                                    <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">Context (Surrounding Text)</label>
+                                    <label className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{t('contextLabel')}</label>
                                 </div>
                                 <div className="bg-slate-50 rounded-lg p-4 border border-gray-200">
                                     <pre className="text-sm font-mono text-gray-700 whitespace-pre-wrap break-all leading-relaxed">
@@ -534,15 +539,15 @@ const Findings: React.FC = () => {
                                             await axios.patch(`/api/findings/${selectedFinding.id}`, { status: 'false_positive' });
                                             setFindings(findings.map(f => f.id === selectedFinding.id ? { ...f, status: 'false_positive' } : f));
                                             setSelectedFinding({ ...selectedFinding, status: 'false_positive' });
-                                            success('Marked as False Positive');
+                                            success(t('markedFalsePositive'));
                                         } catch (e) {
                                             console.error(e);
-                                            toastError('Failed to update status');
+                                            toastError(t('failedToUpdateStatus'));
                                         }
                                     }}
                                     className="px-4 py-2 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 text-sm font-medium rounded-lg transition-all shadow-sm"
                                 >
-                                    Mark False Positive
+                                    {t('markFalsePositive')}
                                 </button>
                                 <button
                                     onClick={async () => {
@@ -551,22 +556,22 @@ const Findings: React.FC = () => {
                                             await axios.patch(`/api/findings/${selectedFinding.id}`, { status: 'test_key' });
                                             setFindings(findings.map(f => f.id === selectedFinding.id ? { ...f, status: 'test_key' } : f));
                                             setSelectedFinding({ ...selectedFinding, status: 'test_key' });
-                                            success('Marked as Test Key');
+                                            success(t('markedTestKey'));
                                         } catch (e) {
                                             console.error(e);
-                                            toastError('Failed to update status');
+                                            toastError(t('failedToUpdateStatus'));
                                         }
                                     }}
                                     className="px-4 py-2 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 text-sm font-medium rounded-lg transition-all shadow-sm"
                                 >
-                                    Mark Test Key
+                                    {t('markTestKey')}
                                 </button>
                             </div>
                             <button
                                 onClick={() => setSelectedFinding(null)}
                                 className="px-6 py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-700 shadow-sm shadow-indigo-200 transition-all"
                             >
-                                Close
+                                {t('close')}
                             </button>
                         </div>
                     </div>
@@ -577,8 +582,8 @@ const Findings: React.FC = () => {
                 isOpen={isDeleteOpen}
                 onClose={() => setIsDeleteOpen(false)}
                 onConfirm={handleDelete}
-                title="Delete Finding"
-                message="Are you sure you want to delete this finding? This action cannot be undone."
+                title={t('deleteFindingTitle')}
+                message={t('deleteFindingMessage')}
                 type="danger"
             />
 
@@ -586,8 +591,8 @@ const Findings: React.FC = () => {
                 isOpen={isBulkDeleteOpen}
                 onClose={() => setIsBulkDeleteOpen(false)}
                 onConfirm={handleBulkDelete}
-                title="Delete Selected Findings"
-                message={`Are you sure you want to delete ${selectedFindings.size} findings? This action cannot be undone.`}
+                title={t('deleteSelectedFindingsTitle')}
+                message={format('deleteSelectedFindingsMessage', { n: selectedFindings.size })}
                 type="danger"
             />
 
@@ -595,8 +600,8 @@ const Findings: React.FC = () => {
                 isOpen={isClearRuleOpen}
                 onClose={() => setIsClearRuleOpen(false)}
                 onConfirm={handleClearRule}
-                title={`Clear Rule: ${ruleToClear}`}
-                message={`Are you sure you want to delete ALL findings for rule "${ruleToClear}"? This action cannot be undone.`}
+                title={format('clearRuleTitle', { rule: ruleToClear })}
+                message={format('clearRuleMessage', { rule: ruleToClear })}
                 type="danger"
             />
         </div >
