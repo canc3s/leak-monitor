@@ -14,11 +14,13 @@ from sqlalchemy import or_
 @router.get("")
 async def get_findings(
     skip: int = 0, 
-    limit: int = 5000, 
+    limit: int = 100, 
     search: Optional[str] = None,
     severity: Optional[str] = None,
     source: Optional[str] = None,
     rule_id: Optional[str] = None,
+    status: Optional[str] = None,
+    organization_id: Optional[int] = None,
     db: AsyncSession = Depends(get_db)
 ):
     print("DEBUG: Entering get_findings")
@@ -33,6 +35,20 @@ async def get_findings(
     
     if source:
         query = query.where(FindingModel.source == source)
+    
+    if status:
+        if status == 'new':
+            # 'new' can be stored as string 'new', NULL, or empty string
+            query = query.where(or_(
+                FindingModel.status == 'new',
+                FindingModel.status.is_(None), 
+                FindingModel.status == ''
+            ))
+        elif status != 'all':
+            query = query.where(FindingModel.status == status)
+    
+    if organization_id:
+        query = query.where(FindingModel.organization_id == organization_id)
         
     if search:
         search_filter = or_(

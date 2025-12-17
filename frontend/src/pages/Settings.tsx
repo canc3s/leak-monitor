@@ -25,6 +25,11 @@ interface TelegramConfig {
 
 const Settings: React.FC = () => {
     const { t } = useI18n();
+    const format = (key: string, vars?: Record<string, any>) => {
+        const raw = t(key);
+        if (!vars) return raw;
+        return raw.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+    };
     const { success, error: toastError } = useToast();
     const [ghTokens, setGhTokens] = useState<GitHubConfig[]>([]);
     const [tgConfig, setTgConfig] = useState<TelegramConfig | null>(null);
@@ -103,7 +108,7 @@ const Settings: React.FC = () => {
             setNewToken('');
             setNewDesc('');
             fetchData();
-            success('GitHub token added successfully');
+            success(t('gitHubTokenAdded'));
         } catch (error) {
             toastError(t('failedToAddToken'));
         }
@@ -117,7 +122,7 @@ const Settings: React.FC = () => {
         try {
             await axios.delete(`/api/config/github/${id}`);
             fetchData();
-            success('GitHub token deleted successfully');
+            success(t('gitHubTokenDeleted'));
         } catch (error) {
             toastError(t('failedToDeleteToken'));
         }
@@ -161,7 +166,7 @@ const Settings: React.FC = () => {
             setNewGlToken('');
             setNewGlDesc('');
             fetchData();
-            success('GitLab token added successfully');
+            success(t('gitLabTokenAdded'));
         } catch (error) {
             toastError(t('failedToAddGitlabToken'));
         }
@@ -175,7 +180,7 @@ const Settings: React.FC = () => {
         try {
             await axios.delete(`/api/config/gitlab/tokens/${id}`);
             fetchData();
-            success('GitLab token deleted successfully');
+            success(t('gitLabTokenDeleted'));
         } catch (error) {
             toastError(t('failedToDeleteGitlabToken'));
         }
@@ -221,10 +226,10 @@ const Settings: React.FC = () => {
                 headers: { 'Content-Type': 'multipart/form-data' }
             });
             const { rules_count, organizations_count, alerts_count, github_tokens_count, gitlab_tokens_count, allowlists_count } = res.data;
-            success(`Import Successful!\n\nImported/Updated:\n- Rules: ${rules_count}\n- Allowlists: ${allowlists_count}\n- Organizations: ${organizations_count}\n- Alerts: ${alerts_count}\n- GitHub Tokens: ${github_tokens_count}\n- GitLab Tokens: ${gitlab_tokens_count}`);
+            success(format('importSuccess', { rules: rules_count, allowlists: allowlists_count, organizations: organizations_count, alerts: alerts_count, github_tokens: github_tokens_count, gitlab_tokens: gitlab_tokens_count }));
             fetchData();
         } catch (error) {
-            toastError('Import failed: ' + ((error as any).response?.data?.detail || 'Unknown error'));
+            toastError(t('importFailed') + ': ' + ((error as any).response?.data?.detail || 'Unknown error'));
         }
         // Reset file input
         event.target.value = '';
@@ -246,13 +251,13 @@ const Settings: React.FC = () => {
                             <Database className="w-5 h-5 text-white" />
                         </div>
                         <div>
-                            <h2 className="text-lg font-semibold text-slate-900">System Maintenance</h2>
-                            <p className="text-sm text-slate-500">Export or import system configuration (Rules, Organizations, Alerts, Settings).</p>
+                            <h2 className="text-lg font-semibold text-slate-900">{t('systemMaintenance')}</h2>
+                            <p className="text-sm text-slate-500">{t('systemMaintenanceDesc')}</p>
                         </div>
                     </div>
 
                     <div className="mb-6">
-                        <label className="block text-sm font-medium text-slate-700 mb-2">Select items to export:</label>
+                        <label className="block text-sm font-medium text-slate-700 mb-2">{t('selectItemsToExport')}</label>
                         <div className="flex flex-wrap gap-4">
                             <label className="flex items-center space-x-2 cursor-pointer">
                                 <input
@@ -261,7 +266,7 @@ const Settings: React.FC = () => {
                                     onChange={e => setExportOptions({ ...exportOptions, rules: e.target.checked })}
                                     className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                                 />
-                                <span className="text-sm text-slate-700">Rules</span>
+                                <span className="text-sm text-slate-700">{t('rules')}</span>
                             </label>
                             <label className="flex items-center space-x-2 cursor-pointer">
                                 <input
@@ -270,7 +275,7 @@ const Settings: React.FC = () => {
                                     onChange={e => setExportOptions({ ...exportOptions, organizations: e.target.checked })}
                                     className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                                 />
-                                <span className="text-sm text-slate-700">Organizations</span>
+                                <span className="text-sm text-slate-700">{t('organizations')}</span>
                             </label>
                             <label className="flex items-center space-x-2 cursor-pointer">
                                 <input
@@ -279,7 +284,7 @@ const Settings: React.FC = () => {
                                     onChange={e => setExportOptions({ ...exportOptions, alerts: e.target.checked })}
                                     className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                                 />
-                                <span className="text-sm text-slate-700">Alerts</span>
+                                <span className="text-sm text-slate-700">{t('alerts')}</span>
                             </label>
                             <label className="flex items-center space-x-2 cursor-pointer">
                                 <input
@@ -288,7 +293,7 @@ const Settings: React.FC = () => {
                                     onChange={e => setExportOptions({ ...exportOptions, settings: e.target.checked })}
                                     className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                                 />
-                                <span className="text-sm text-slate-700">Settings</span>
+                                <span className="text-sm text-slate-700">{t('settings')}</span>
                             </label>
                             <label className="flex items-center space-x-2 cursor-pointer">
                                 <input
@@ -297,7 +302,7 @@ const Settings: React.FC = () => {
                                     onChange={e => setExportOptions({ ...exportOptions, allowlists: e.target.checked })}
                                     className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                                 />
-                                <span className="text-sm text-slate-700">Allowlists</span>
+                                <span className="text-sm text-slate-700">{t('allowlists')}</span>
                             </label>
                         </div>
                     </div>
@@ -368,7 +373,7 @@ const Settings: React.FC = () => {
                             </div>
 
                             <div className="space-y-3 pt-4 border-t border-slate-100">
-                                <h3 className="text-sm font-medium text-slate-700">Add New Token</h3>
+                                <h3 className="text-sm font-medium text-slate-700">{t('addNewToken')}</h3>
                                 <input
                                     type="text"
                                     placeholder="ghp_..."
@@ -428,7 +433,7 @@ const Settings: React.FC = () => {
 
                                 {/* Tokens List */}
                                 <div>
-                                    <h3 className="text-sm font-medium text-slate-700 mb-3">Access Tokens</h3>
+                                    <h3 className="text-sm font-medium text-slate-700 mb-3">{t('accessTokens')}</h3>
                                     <div className="space-y-3 mb-4">
                                         {glTokens.map(token => (
                                             <div key={token.id} className="flex items-center justify-between p-3 bg-slate-50 rounded-lg border border-slate-100">
@@ -548,9 +553,9 @@ const Settings: React.FC = () => {
                 isOpen={confirmState.isOpen}
                 onClose={() => setConfirmState({ isOpen: false, type: null, id: null })}
                 onConfirm={handleConfirmAction}
-                title="Delete Token"
+                title={t('deleteTokenTitle')}
                 message={t('areYouSure')}
-                confirmText="Delete"
+                confirmText={t('delete')}
                 type="danger"
             />
         </div>

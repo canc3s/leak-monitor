@@ -64,9 +64,22 @@ const Findings: React.FC = () => {
     const [isClearRuleOpen, setIsClearRuleOpen] = useState(false);
     const [ruleToClear, setRuleToClear] = useState<string | null>(null);
 
-    const fetchFindings = async () => {
+    const fetchFindings = React.useCallback(async () => {
+        setLoading(true);
         try {
-            const findingsRes = await axios.get('/api/findings?limit=5000');
+            // Build query parameters
+            const params = new URLSearchParams();
+            params.append('skip', ((page - 1) * limit).toString());
+            params.append('limit', limit.toString());
+
+            if (searchTerm) params.append('search', searchTerm);
+            if (severityFilter) params.append('severity', severityFilter);
+            if (sourceFilter) params.append('source', sourceFilter);
+            if (statusFilter && statusFilter !== 'all') params.append('status', statusFilter);
+            if (ruleFilter) params.append('rule_id', ruleFilter);
+            if (orgFilter) params.append('organization_id', orgFilter);
+
+            const findingsRes = await axios.get(`/api/findings?${params.toString()}`);
             setFindings(findingsRes.data);
 
             const statsRes = await axios.get('/api/findings/stats');
@@ -76,7 +89,7 @@ const Findings: React.FC = () => {
         } finally {
             setLoading(false);
         }
-    };
+    }, [page, limit, searchTerm, severityFilter, sourceFilter, statusFilter, ruleFilter, orgFilter]);
 
     const fetchOrganizations = async () => {
         try {
@@ -88,38 +101,19 @@ const Findings: React.FC = () => {
     };
 
     useEffect(() => {
-        fetchFindings();
         fetchOrganizations();
-        const interval = setInterval(() => {
-            // Optional: Auto-refresh findings?
-        }, 5000);
-        return () => clearInterval(interval);
     }, []);
 
-    // Client-side Filtering & Pagination
-    const filteredFindings = findings.filter(f => {
-        const matchesSearch = !searchTerm ||
-            f.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            f.rule_id.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            f.file_path.toLowerCase().includes(searchTerm.toLowerCase()) ||
-            f.match.toLowerCase().includes(searchTerm.toLowerCase());
-
-        const matchesSeverity = !severityFilter || f.severity === severityFilter;
-        const matchesSource = !sourceFilter || f.source === sourceFilter;
-        const matchesStatus = !statusFilter || (statusFilter === 'all' ? true : f.status === statusFilter) || (!f.status && statusFilter === 'new');
-        const matchesRule = !ruleFilter || f.rule_id === ruleFilter;
-        const matchesOrg = !orgFilter || (f.organization_id && f.organization_id.toString() === orgFilter);
-
-        return matchesSearch && matchesSeverity && matchesSource && matchesStatus && matchesRule && matchesOrg;
-    });
-
-    const totalItems = filteredFindings.length;
-    const totalPages = Math.ceil(totalItems / limit);
-    const paginatedFindings = filteredFindings.slice((page - 1) * limit, page * limit);
-
+    // Fetch findings whenever filters or pagination changes
     useEffect(() => {
-        setPage(1);
-    }, [searchTerm, severityFilter, sourceFilter, statusFilter, ruleFilter, orgFilter]);
+        fetchFindings();
+    }, [fetchFindings]);
+
+    // Server-side filtering - no client-side filtering needed
+    // Findings are already filtered by the API
+    const paginatedFindings = findings;
+    const totalItems = findings.length; // This is approximate, we don't have total count from API
+    const totalPages = Math.ceil(totalItems / limit); // This is also approximate
 
     const copyToClipboard = (text: string) => {
         navigator.clipboard.writeText(text);
