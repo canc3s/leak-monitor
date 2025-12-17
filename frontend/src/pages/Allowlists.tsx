@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Plus, Search, Trash2, Edit2, ShieldCheck, ShieldAlert, FileText, Ban, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 import { useToast } from '../components/ui/Toast';
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
@@ -21,6 +22,7 @@ interface Rule {
 }
 
 const Allowlists: React.FC = () => {
+    const { t } = useI18n();
     const [allowlists, setAllowlists] = useState<Allowlist[]>([]);
     const [rules, setRules] = useState<Rule[]>([]);
     const [loading, setLoading] = useState(true);
@@ -37,6 +39,12 @@ const Allowlists: React.FC = () => {
     });
     const { success, error } = useToast();
 
+    const format = (key: string, vars?: Record<string, any>) => {
+        const raw = t(key);
+        if (!vars) return raw;
+        return raw.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+    };
+
     // Pagination State
     const [page, setPage] = useState(1);
     const [limit, setLimit] = useState(10);
@@ -48,10 +56,10 @@ const Allowlists: React.FC = () => {
                 const data = await response.json();
                 setAllowlists(data);
             } else {
-                error('Failed to fetch allowlists');
+                error(t('failedToFetchAllowlists'));
             }
         } catch (err) {
-            error('Error connecting to server');
+            error(t('failedToFetchAllowlists'));
         } finally {
             setLoading(false);
         }
@@ -89,14 +97,14 @@ const Allowlists: React.FC = () => {
             });
 
             if (response.ok) {
-                success(currentAllowlist.id ? 'Allowlist updated' : 'Allowlist created');
+                success(currentAllowlist.id ? t('allowlistUpdated') : t('allowlistCreated'));
                 setIsModalOpen(false);
                 fetchAllowlists();
             } else {
-                error('Failed to save allowlist');
+                error(t('failedToSaveAllowlist'));
             }
         } catch (err) {
-            error('Error saving allowlist');
+            error(t('failedToSaveAllowlist'));
         }
     };
 
@@ -109,14 +117,14 @@ const Allowlists: React.FC = () => {
             });
 
             if (response.ok) {
-                success('Allowlist deleted');
+                success(t('allowlistDeleted'));
                 setIsDeleteOpen(false);
                 fetchAllowlists();
             } else {
-                error('Failed to delete allowlist');
+                error(t('failedToDeleteAllowlist'));
             }
         } catch (err) {
-            error('Error deleting allowlist');
+            error(t('failedToDeleteAllowlist'));
         }
     };
 
@@ -129,13 +137,13 @@ const Allowlists: React.FC = () => {
             });
 
             if (response.ok) {
-                success(`Allowlist ${allowlist.is_enabled ? 'disabled' : 'enabled'}`);
+                success(allowlist.is_enabled ? t('allowlistDisabled') : t('allowlistEnabled'));
                 fetchAllowlists();
             } else {
-                error('Failed to update status');
+                error(t('failedToUpdateStatus'));
             }
         } catch (err) {
-            error('Error updating status');
+            error(t('failedToUpdateStatus'));
         }
     };
 
@@ -170,8 +178,8 @@ const Allowlists: React.FC = () => {
         <div className="space-y-8">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                    <h1 className="text-3xl font-bold text-slate-900">Global Allowlists</h1>
-                    <p className="text-slate-500 mt-1">Manage global filters to reduce false positives.</p>
+                    <h1 className="text-3xl font-bold text-slate-900">{t('allowlistsTitle')}</h1>
+                    <p className="text-slate-500 mt-1">{t('manageAllowlistsDesc')}</p>
                 </div>
                 <div className="flex items-center space-x-3">
                     <button
@@ -182,7 +190,7 @@ const Allowlists: React.FC = () => {
                         className="flex items-center px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors shadow-sm"
                     >
                         <Plus className="w-4 h-4 mr-2" />
-                        Add Allowlist
+                        {t('addAllowlist')}
                     </button>
                 </div>
             </div>
@@ -192,7 +200,7 @@ const Allowlists: React.FC = () => {
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-4 h-4" />
                     <input
                         type="text"
-                        placeholder="Search allowlists..."
+                        placeholder={t('searchAllowlistsPlaceholder')}
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                         className="w-full pl-10 pr-4 py-2 bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 shadow-sm"
@@ -203,10 +211,10 @@ const Allowlists: React.FC = () => {
                     onChange={(e) => setTypeFilter(e.target.value)}
                     className="px-4 py-2 bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 shadow-sm"
                 >
-                    <option value="all">All Types</option>
-                    <option value="path">Paths</option>
-                    <option value="regex">Regexes</option>
-                    <option value="stopword">Stopwords</option>
+                    <option value="all">{t('allTypes')}</option>
+                    <option value="path">{t('paths')}</option>
+                    <option value="regex">{t('regexes')}</option>
+                    <option value="stopword">{t('stopwords')}</option>
                 </select>
             </div>
 
@@ -214,22 +222,22 @@ const Allowlists: React.FC = () => {
                 <table className="w-full text-left">
                     <thead className="bg-slate-50 text-slate-500 text-xs uppercase font-medium">
                         <tr>
-                            <th className="px-6 py-4">Type</th>
-                            <th className="px-6 py-4">Scope</th>
-                            <th className="px-6 py-4">Value</th>
-                            <th className="px-6 py-4">Description</th>
-                            <th className="px-6 py-4">Status</th>
-                            <th className="px-6 py-4 text-right">Actions</th>
+                            <th className="px-6 py-4">{t('typeLabel')}</th>
+                            <th className="px-6 py-4">{t('scopeLabel')}</th>
+                            <th className="px-6 py-4">{t('valueLabel')}</th>
+                            <th className="px-6 py-4">{t('descriptionLabel')}</th>
+                            <th className="px-6 py-4">{t('statusLabel')}</th>
+                            <th className="px-6 py-4 text-right">{t('actions')}</th>
                         </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                         {loading ? (
                             <tr>
-                                <td colSpan={6} className="p-8 text-center text-slate-500">Loading...</td>
+                                <td colSpan={6} className="p-8 text-center text-slate-500">{t('loading')}</td>
                             </tr>
                         ) : filteredAllowlists.length === 0 ? (
                             <tr>
-                                <td colSpan={6} className="p-8 text-center text-slate-500">No allowlists found</td>
+                                <td colSpan={6} className="p-8 text-center text-slate-500">{t('noAllowlistsFound')}</td>
                             </tr>
                         ) : (
                             paginatedAllowlists.map((item) => (
@@ -237,17 +245,17 @@ const Allowlists: React.FC = () => {
                                     <td className="px-6 py-4">
                                         <div className="flex items-center gap-2">
                                             {getTypeIcon(item.type)}
-                                            <span className="capitalize text-slate-700 font-medium">{item.type}</span>
+                                            <span className="capitalize text-slate-700 font-medium">{t(item.type === 'path' ? 'paths' : item.type === 'regex' ? 'regexes' : 'stopwords')}</span>
                                         </div>
                                     </td>
                                     <td className="px-6 py-4">
                                         {item.rule_id ? (
                                             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
-                                                Rule: {item.rule_id}
+                                                {t('ruleLabel')}: {item.rule_id}
                                             </span>
                                         ) : (
                                             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                                                Global
+                                                {t('globalLabel')}
                                             </span>
                                         )}
                                     </td>
@@ -266,7 +274,7 @@ const Allowlists: React.FC = () => {
                                                 }`}
                                         >
                                             <div className={`w-1.5 h-1.5 rounded-full ${item.is_enabled ? 'bg-green-500' : 'bg-slate-400'}`} />
-                                            <span>{item.is_enabled ? 'Enabled' : 'Disabled'}</span>
+                                            <span>{item.is_enabled ? t('enabled') : t('disabled')}</span>
                                         </button>
                                     </td>
                                     <td className="px-6 py-4 text-right">
@@ -277,6 +285,7 @@ const Allowlists: React.FC = () => {
                                                     setIsModalOpen(true);
                                                 }}
                                                 className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                                                title={t('edit')}
                                             >
                                                 <Edit2 className="w-4 h-4" />
                                             </button>
@@ -286,6 +295,7 @@ const Allowlists: React.FC = () => {
                                                     setIsDeleteOpen(true);
                                                 }}
                                                 className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                                title={t('delete')}
                                             >
                                                 <Trash2 className="w-4 h-4" />
                                             </button>
@@ -302,17 +312,17 @@ const Allowlists: React.FC = () => {
             <div className="bg-slate-50 px-6 py-4 border-t border-slate-200 flex items-center justify-between rounded-b-xl">
                 <div className="flex items-center space-x-4">
                     <span className="text-sm text-slate-500">
-                        Showing {((page - 1) * limit) + 1} to {Math.min(page * limit, totalItems)} of {totalItems} entries
+                        {format('showingEntries', { start: ((page - 1) * limit) + 1, end: Math.min(page * limit, totalItems), total: totalItems })}
                     </span>
                     <select
                         value={limit}
                         onChange={(e) => { setLimit(Number(e.target.value)); setPage(1); }}
                         className="text-sm border-slate-200 rounded-lg focus:ring-indigo-500 focus:border-indigo-500"
                     >
-                        <option value={10}>10 per page</option>
-                        <option value={20}>20 per page</option>
-                        <option value={50}>50 per page</option>
-                        <option value={100}>100 per page</option>
+                        <option value={10}>{format('perPage', { n: 10 })}</option>
+                        <option value={20}>{format('perPage', { n: 20 })}</option>
+                        <option value={50}>{format('perPage', { n: 50 })}</option>
+                        <option value={100}>{format('perPage', { n: 100 })}</option>
                     </select>
                 </div>
 
@@ -337,23 +347,23 @@ const Allowlists: React.FC = () => {
             <Modal
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
-                title={currentAllowlist.id ? "Edit Allowlist" : "New Allowlist"}
+                title={currentAllowlist.id ? t('editAllowlist') : t('newAllowlist')}
             >
                 <div className="space-y-4">
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Type</label>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">{t('typeLabel')}</label>
                         <select
                             value={currentAllowlist.type}
                             onChange={(e) => setCurrentAllowlist({ ...currentAllowlist, type: e.target.value as any })}
                             className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                         >
-                            <option value="path">Path (File Path Regex)</option>
-                            <option value="regex">Regex (Content Match)</option>
-                            <option value="stopword">Stopword (Keyword)</option>
+                            <option value="path">{t('pathLabel')}</option>
+                            <option value="regex">{t('regexLabel')}</option>
+                            <option value="stopword">{t('stopwordLabel')}</option>
                         </select>
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Scope</label>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">{t('scopeLabel')}</label>
                         <select
                             value={currentAllowlist.rule_id ? 'rule' : 'global'}
                             onChange={(e) => {
@@ -368,8 +378,8 @@ const Allowlists: React.FC = () => {
                             }}
                             className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 mb-2"
                         >
-                            <option value="global">Global (All Rules)</option>
-                            <option value="rule">Specific Rule</option>
+                            <option value="global">{t('scopeGlobal')}</option>
+                            <option value="rule">{t('scopeRule')}</option>
                         </select>
                         {currentAllowlist.rule_id !== undefined && (
                             <>
@@ -378,7 +388,7 @@ const Allowlists: React.FC = () => {
                                     list="rule-suggestions"
                                     value={currentAllowlist.rule_id || ''}
                                     onChange={(e) => setCurrentAllowlist({ ...currentAllowlist, rule_id: e.target.value })}
-                                    placeholder="Enter Rule ID (e.g., generic-api-key)"
+                                    placeholder={t('enterRuleIdPlaceholder')}
                                     className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
                                 />
                                 <datalist id="rule-suggestions">
@@ -390,17 +400,17 @@ const Allowlists: React.FC = () => {
                         )}
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Value</label>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">{t('valueLabel')}</label>
                         <input
                             type="text"
                             value={currentAllowlist.value}
                             onChange={(e) => setCurrentAllowlist({ ...currentAllowlist, value: e.target.value })}
-                            placeholder={currentAllowlist.type === 'path' ? 'e.g., \\.test\\.js$' : 'Pattern or word'}
+                            placeholder={currentAllowlist.type === 'path' ? t('valuePlaceholderPath') : t('valuePlaceholderPatternOrWord')}
                             className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-900 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 font-mono"
                         />
                     </div>
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">{t('descriptionLabel')}</label>
                         <textarea
                             value={currentAllowlist.description}
                             onChange={(e) => setCurrentAllowlist({ ...currentAllowlist, description: e.target.value })}
@@ -415,20 +425,20 @@ const Allowlists: React.FC = () => {
                             onChange={(e) => setCurrentAllowlist({ ...currentAllowlist, is_enabled: e.target.checked })}
                             className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                         />
-                        <label htmlFor="isEnabled" className="text-sm text-slate-700">Enable this allowlist rule</label>
+                        <label htmlFor="isEnabled" className="text-sm text-slate-700">{t('enableThisAllowlist')}</label>
                     </div>
                     <div className="flex justify-end gap-3 mt-6 pt-6 border-t border-slate-100">
                         <button
                             onClick={() => setIsModalOpen(false)}
                             className="px-4 py-2 text-slate-600 hover:bg-slate-50 rounded-lg transition-colors"
                         >
-                            Cancel
+                            {t('cancel')}
                         </button>
                         <button
                             onClick={handleSave}
                             className="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
                         >
-                            Save Rule
+                            {t('save')}
                         </button>
                     </div>
                 </div>
@@ -438,8 +448,8 @@ const Allowlists: React.FC = () => {
                 isOpen={isDeleteOpen}
                 onClose={() => setIsDeleteOpen(false)}
                 onConfirm={handleDelete}
-                title="Delete Allowlist"
-                message="Are you sure you want to delete this allowlist rule? This action cannot be undone."
+                title={t('deleteAllowlistTitle')}
+                message={t('deleteAllowlistMessage')}
                 type="danger"
             />
         </div>
