@@ -13,6 +13,11 @@ class GitHubConfigModel(Base):
     rate_limit_reset = Column(Integer, default=0, nullable=False) # Timestamp
     last_used = Column(DateTime(timezone=True), nullable=False, default=func.now()) # Or 1970-01-01
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    
+    # Validation Status
+    is_valid = Column(Boolean, default=True, nullable=False)
+    validation_error = Column(String(255), nullable=True, default="")
+
 
 class TelegramConfigModel(Base):
     __tablename__ = "config_telegram"

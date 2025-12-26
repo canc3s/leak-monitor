@@ -33,6 +33,8 @@ CREATE TABLE `config_github` (
   `rate_limit_reset` int NOT NULL DEFAULT 0 COMMENT "Rate Limit Reset Timestamp",
   `last_used` datetime NOT NULL DEFAULT "1970-01-01 00:00:00" COMMENT "Last Usage Timestamp",
   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT "Creation Timestamp",
+  `is_valid` tinyint(1) NOT NULL DEFAULT 1 COMMENT "Validation Status",
+  `validation_error` varchar(255) DEFAULT "" COMMENT "Validation Error Message",
   PRIMARY KEY (`id`),
   UNIQUE KEY `uniq_config_github_token` (`token`),
   KEY `idx_config_github_id` (`id`)

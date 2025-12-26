@@ -16,6 +16,8 @@ class GitHubConfig(GitHubConfigBase):
     rate_limit_reset: int
     last_used: Optional[datetime]
     created_at: datetime
+    is_valid: bool = True
+    validation_error: Optional[str] = None
 
     class Config:
         from_attributes = True

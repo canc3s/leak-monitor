@@ -17,13 +17,21 @@ async def get_github_configs(session: AsyncSession) -> List[GitHubConfigModel]:
     return result.scalars().all()
 
 async def get_active_github_configs(session: AsyncSession) -> List[GitHubConfigModel]:
-    result = await session.execute(select(GitHubConfigModel).where(GitHubConfigModel.is_active == True))
+    result = await session.execute(select(GitHubConfigModel).where(GitHubConfigModel.is_active == True, GitHubConfigModel.is_valid == True))
     return result.scalars().all()
 
 async def delete_github_config(session: AsyncSession, config_id: int):
     stmt = delete(GitHubConfigModel).where(GitHubConfigModel.id == config_id)
     await session.execute(stmt)
     await session.commit()
+
+async def invalidate_github_token(session: AsyncSession, token: str, error: str):
+    result = await session.execute(select(GitHubConfigModel).where(GitHubConfigModel.token == token))
+    config = result.scalar_one_or_none()
+    if config:
+        config.is_valid = False
+        config.validation_error = error
+        await session.commit()
 
 # --- Telegram ---
 async def create_or_update_telegram_config(session: AsyncSession, config: TelegramConfigCreate) -> TelegramConfigModel:

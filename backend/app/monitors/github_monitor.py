@@ -1,7 +1,7 @@
 import asyncio
 import time
 from typing import List, Dict, Any
-from github import Github, GithubException
+from github import Github, GithubException, BadCredentialsException
 from app.monitors.base import BaseMonitor
 from app.engine.matcher import RuleMatcher
 
@@ -72,6 +72,31 @@ class GitHubMonitor(BaseMonitor):
         self.running = False
         print("GitHub Monitor stopped.")
 
+    async def _invalidate_current_token(self, error: str):
+        if not self.tokens:
+            return
+        
+        token = self.tokens[self.current_token_index]
+        print(f"Invalidating token {token[:10]}... due to {error}")
+        
+        from app.db.session import AsyncSessionLocal
+        from app.db import crud_config
+        
+        async with AsyncSessionLocal() as session:
+            await crud_config.invalidate_github_token(session, token, error)
+            
+        # Remove from local list and rotate
+        self.tokens.pop(self.current_token_index)
+        if hasattr(self, 'current_token_index'):
+             # adjust index if needed, but since we pop, the next one slides down?
+             # actually strictly rotating:
+             if self.tokens:
+                 self.current_token_index = self.current_token_index % len(self.tokens)
+             else:
+                 self.current_token_index = 0
+        
+        self.client = self._get_client()
+
     async def process(self):
         await self._refresh_tokens()
         self.client = self._get_client()
@@ -122,6 +147,8 @@ class GitHubMonitor(BaseMonitor):
             # Run blocking search and fetch in thread pool
             results = await loop.run_in_executor(None, self._sync_search_code, query)
             await self._process_results(results, "code")
+        except BadCredentialsException as e:
+            await self._invalidate_current_token(str(e))
         except Exception as e:
             print(f"GitHub Search Error: {e}")
 
@@ -165,6 +192,8 @@ class GitHubMonitor(BaseMonitor):
                 loop = asyncio.get_event_loop()
                 results = await loop.run_in_executor(None, self._sync_search_issues, query)
                 await self._process_results(results, "issue")
+            except BadCredentialsException as e:
+                await self._invalidate_current_token(str(e))
             except Exception as e:
                 print(f"GitHub Search Error: {e}")
 
@@ -207,6 +236,9 @@ class GitHubMonitor(BaseMonitor):
 
     def _handle_github_error(self, e: GithubException):
         print(f"GitHub API Error: {e}")
+        if e.status == 401: # Bad Credentials
+             print("Bad Credentials - Token invalid")
+             raise e
         if e.status == 403:
             print("Rate limit exceeded, sleeping...")
             # Simple backoff, ideally check headers

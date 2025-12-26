@@ -9,8 +9,16 @@ from datetime import datetime
 router = APIRouter()
 
 # --- GitHub ---
+from app.validators.github import GitHubValidator
+
 @router.post("/github", response_model=GitHubConfig)
 async def add_github_token(config: GitHubConfigCreate, db: AsyncSession = Depends(get_db)):
+    validator = GitHubValidator()
+    is_valid, error = validator.validate(config.token)
+    
+    if not is_valid:
+        raise HTTPException(status_code=400, detail=error)
+        
     return await crud_config.create_github_config(db, config)
 
 @router.get("/github", response_model=List[GitHubConfig])
