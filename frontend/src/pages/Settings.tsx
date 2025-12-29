@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Plus, Trash2, Send, Save, CheckCircle, Gitlab, Github, Download, Upload, Database } from 'lucide-react';
+import { Plus, Trash2, Send, Save, CheckCircle, Gitlab, Github, Download, Upload, Database, AlertCircle } from 'lucide-react';
 import { useI18n } from '../i18n/I18nContext';
 import { useToast } from '../components/ui/Toast';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
@@ -12,6 +12,8 @@ interface GitHubConfig {
     is_active: boolean;
     rate_limit_remaining: number;
     created_at: string;
+    is_valid: boolean;
+    validation_error?: string;
 }
 
 interface TelegramConfig {
@@ -353,6 +355,25 @@ const Settings: React.FC = () => {
                                         </div>
                                         <div className="flex items-center space-x-4">
                                             <div className="text-right">
+                                                <div className="flex items-center justify-end gap-1 mb-1">
+                                                    {token.is_valid !== false ? (
+                                                        <span className="flex items-center text-[10px] text-green-700 font-medium bg-green-50 px-1.5 py-0.5 rounded border border-green-100">
+                                                            <CheckCircle className="w-3 h-3 mr-1" />
+                                                            Valid
+                                                        </span>
+                                                    ) : (
+                                                        <div className="group relative">
+                                                            <span className="flex items-center text-[10px] text-red-700 font-medium bg-red-50 px-1.5 py-0.5 rounded border border-red-100 cursor-help">
+                                                                <AlertCircle className="w-3 h-3 mr-1" />
+                                                                Invalid
+                                                            </span>
+                                                            <div className="absolute bottom-full right-0 mb-2 w-48 p-2 bg-slate-900 text-white text-xs rounded shadow-lg opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none">
+                                                                {token.validation_error || "Unknown error"}
+                                                                <div className="absolute top-full right-4 -mt-1 border-4 border-transparent border-t-slate-900"></div>
+                                                            </div>
+                                                        </div>
+                                                    )}
+                                                </div>
                                                 <div className="text-xs text-slate-400">{t('rateLimit')}</div>
                                                 <div className={`text-sm font-medium ${token.rate_limit_remaining < 100 ? 'text-red-500' : 'text-green-600'}`}>
                                                     {token.rate_limit_remaining}
