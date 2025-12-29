@@ -64,6 +64,9 @@ const Findings: React.FC = () => {
     const [isClearRuleOpen, setIsClearRuleOpen] = useState(false);
     const [ruleToClear, setRuleToClear] = useState<string | null>(null);
 
+    const [totalItems, setTotalItems] = useState(0);
+    const [totalPages, setTotalPages] = useState(1);
+
     const fetchFindings = React.useCallback(async () => {
         setLoading(true);
         try {
@@ -80,7 +83,16 @@ const Findings: React.FC = () => {
             if (orgFilter) params.append('organization_id', orgFilter);
 
             const findingsRes = await axios.get(`/api/findings?${params.toString()}`);
-            setFindings(findingsRes.data);
+            if (findingsRes.data && findingsRes.data.items) {
+                setFindings(findingsRes.data.items);
+                setTotalItems(findingsRes.data.total);
+                setTotalPages(findingsRes.data.pages);
+            } else if (Array.isArray(findingsRes.data)) {
+                // Fallback for backwards compatibility if needed, though we updated backend
+                setFindings(findingsRes.data);
+                setTotalItems(findingsRes.data.length);
+                setTotalPages(1);
+            }
 
             const statsRes = await axios.get('/api/findings/stats');
             setRuleStats(statsRes.data);
@@ -109,11 +121,8 @@ const Findings: React.FC = () => {
         fetchFindings();
     }, [fetchFindings]);
 
-    // Server-side filtering - no client-side filtering needed
-    // Findings are already filtered by the API
+    // Findings are already filtered and paginated by the API
     const paginatedFindings = findings;
-    const totalItems = findings.length; // This is approximate, we don't have total count from API
-    const totalPages = Math.ceil(totalItems / limit); // This is also approximate
 
     const copyToClipboard = (text: string) => {
         navigator.clipboard.writeText(text);
@@ -208,8 +217,8 @@ const Findings: React.FC = () => {
             </div>
 
             {/* Rule Stats / Quick Filters */}
-            <div className="mb-6 overflow-x-auto pb-2">
-                <div className="flex flex-nowrap gap-2">
+            <div className="mb-6">
+                <div className="flex flex-wrap gap-2">
                     <button
                         onClick={() => { setRuleFilter(''); setPage(1); }}
                         className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors border whitespace-nowrap ${ruleFilter === ''

@@ -149,6 +149,11 @@ class GitHubMonitor(BaseMonitor):
             await self._process_results(results, "code")
         except BadCredentialsException as e:
             await self._invalidate_current_token(str(e))
+        except GithubException as e:
+            if e.status == 401:
+                await self._invalidate_current_token(str(e))
+            else:
+                print(f"GitHub Search Error: {e}")
         except Exception as e:
             print(f"GitHub Search Error: {e}")
 
@@ -194,6 +199,11 @@ class GitHubMonitor(BaseMonitor):
                 await self._process_results(results, "issue")
             except BadCredentialsException as e:
                 await self._invalidate_current_token(str(e))
+            except GithubException as e:
+                if e.status == 401:
+                    await self._invalidate_current_token(str(e))
+                else:
+                    print(f"GitHub Search Error: {e}")
             except Exception as e:
                 print(f"GitHub Search Error: {e}")
 

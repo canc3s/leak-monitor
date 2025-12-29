@@ -24,31 +24,33 @@ async def get_findings(
     db: AsyncSession = Depends(get_db)
 ):
     print("DEBUG: Entering get_findings")
-    query = select(FindingModel).order_by(FindingModel.timestamp.desc())
-    print("DEBUG: Query constructed")
     
+    # Base Query
+    base_query = select(FindingModel)
+    
+    # Filters
+    filters = []
     if rule_id:
-        query = query.where(FindingModel.rule_id == rule_id)
-
+        filters.append(FindingModel.rule_id == rule_id)
+    
     if severity:
-        query = query.where(FindingModel.severity == severity)
+        filters.append(FindingModel.severity == severity)
     
     if source:
-        query = query.where(FindingModel.source == source)
+        filters.append(FindingModel.source == source)
     
     if status:
         if status == 'new':
-            # 'new' can be stored as string 'new', NULL, or empty string
-            query = query.where(or_(
+            filters.append(or_(
                 FindingModel.status == 'new',
                 FindingModel.status.is_(None), 
                 FindingModel.status == ''
             ))
         elif status != 'all':
-            query = query.where(FindingModel.status == status)
+            filters.append(FindingModel.status == status)
     
     if organization_id:
-        query = query.where(FindingModel.organization_id == organization_id)
+        filters.append(FindingModel.organization_id == organization_id)
         
     if search:
         search_filter = or_(
@@ -57,36 +59,46 @@ async def get_findings(
             FindingModel.file_path.ilike(f"%{search}%"),
             FindingModel.match_content.ilike(f"%{search}%")
         )
-        query = query.where(search_filter)
+        filters.append(search_filter)
 
-    # Total count for pagination (optional, but good for UI)
-    # For now, let's just return the paginated results
-    
-    # Eager load context
+    # Apply filters
+    if filters:
+        base_query = base_query.where(*filters)
+
+    # Count Query
+    count_stmt = select(func.count()).select_from(base_query.subquery())
+    total_count = (await db.execute(count_stmt)).scalar_one()
+
+    # Data Query
     from sqlalchemy.orm import selectinload
-    query = query.options(selectinload(FindingModel.context_data))
-
-    query = query.offset(skip).limit(limit)
+    data_query = base_query.order_by(FindingModel.timestamp.desc()) \
+                    .options(selectinload(FindingModel.context_data)) \
+                    .offset(skip).limit(limit)
+                    
     print("DEBUG: Executing query")
-    result = await db.execute(query)
-    print("DEBUG: Query executed")
+    result = await db.execute(data_query)
     findings = result.scalars().all()
-    print(f"DEBUG: Found {len(findings)} findings")
     
-    return [{
-        "id": f.id,
-        "rule_id": f.rule_id,
-        "description": f.description,
-        "severity": f.severity,
-        "match": f.match_content,
-        "file_path": f.file_path,
-        "url": f.url,
-        "timestamp": f.timestamp,
-        "source": f.source,
-        "status": f.status,
-        "organization_id": f.organization_id,
-        "context": f.context_data.context if f.context_data else None
-    } for f in findings]
+    return {
+        "items": [{
+            "id": f.id,
+            "rule_id": f.rule_id,
+            "description": f.description,
+            "severity": f.severity,
+            "match": f.match_content,
+            "file_path": f.file_path,
+            "url": f.url,
+            "timestamp": f.timestamp,
+            "source": f.source,
+            "status": f.status,
+            "organization_id": f.organization_id,
+            "context": f.context_data.context if f.context_data else None
+        } for f in findings],
+        "total": total_count,
+        "page": (skip // limit) + 1,
+        "size": limit,
+        "pages": (total_count + limit - 1) // limit
+    }
 
 @router.get("/stats")
 async def get_findings_stats(db: AsyncSession = Depends(get_db)):
