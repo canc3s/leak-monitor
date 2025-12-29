@@ -191,10 +191,6 @@ const Findings: React.FC = () => {
         }
     };
 
-    if (loading) {
-        return <div className="p-8 text-center text-gray-500">{t('loading')}</div>;
-    }
-
     return (
         <div className="p-6 max-w-7xl mx-auto">
             <div className="flex justify-between items-center mb-8">
@@ -325,7 +321,15 @@ const Findings: React.FC = () => {
                     </select>
                 </div>
 
-                <div className="overflow-x-auto">
+                <div className="overflow-x-auto relative min-h-[400px]">
+                    {loading && (
+                        <div className="absolute inset-0 bg-white/60 z-10 flex items-center justify-center backdrop-blur-[1px]">
+                            <div className="flex flex-col items-center">
+                                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mb-2"></div>
+                                <span className="text-sm text-gray-500 font-medium">{t('loading')}</span>
+                            </div>
+                        </div>
+                    )}
                     <table className="min-w-full divide-y divide-gray-200">
                         <thead className="bg-gray-50">
                             <tr>
@@ -519,7 +523,6 @@ const Findings: React.FC = () => {
                             </div>
                         </div>
 
-
                         {selectedFinding.context && (
                             <div>
                                 <div className="flex justify-between items-center mb-2">
@@ -607,7 +610,7 @@ const Findings: React.FC = () => {
                 message={format('clearRuleMessage', { rule: ruleToClear })}
                 type="danger"
             />
-        </div >
+        </div>
     );
 };
 
