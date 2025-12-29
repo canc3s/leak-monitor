@@ -112,7 +112,7 @@ const Settings: React.FC = () => {
             fetchData();
             success(t('gitHubTokenAdded'));
         } catch (error) {
-            toastError(t('failedToAddToken'));
+            toastError(t('failedToAddToken'), error);
         }
     };
 
@@ -126,7 +126,7 @@ const Settings: React.FC = () => {
             fetchData();
             success(t('gitHubTokenDeleted'));
         } catch (error) {
-            toastError(t('failedToDeleteToken'));
+            toastError(t('failedToDeleteToken'), error);
         }
     };
 
@@ -141,7 +141,7 @@ const Settings: React.FC = () => {
             success(t('telegramConfigSaved'));
             fetchData();
         } catch (error) {
-            toastError(t('failedToSaveTelegramConfig'));
+            toastError(t('failedToSaveTelegramConfig'), error);
         }
     };
 
@@ -153,7 +153,7 @@ const Settings: React.FC = () => {
             });
             success(t('gitlabSettingsSaved'));
         } catch (error) {
-            toastError(t('failedToSaveGitlabSettings'));
+            toastError(t('failedToSaveGitlabSettings'), error);
         }
     };
 
@@ -170,7 +170,7 @@ const Settings: React.FC = () => {
             fetchData();
             success(t('gitLabTokenAdded'));
         } catch (error) {
-            toastError(t('failedToAddGitlabToken'));
+            toastError(t('failedToAddGitlabToken'), error);
         }
     };
 
@@ -184,7 +184,7 @@ const Settings: React.FC = () => {
             fetchData();
             success(t('gitLabTokenDeleted'));
         } catch (error) {
-            toastError(t('failedToDeleteGitlabToken'));
+            toastError(t('failedToDeleteGitlabToken'), error);
         }
     };
 
@@ -231,7 +231,7 @@ const Settings: React.FC = () => {
             success(format('importSuccess', { rules: rules_count, allowlists: allowlists_count, organizations: organizations_count, alerts: alerts_count, github_tokens: github_tokens_count, gitlab_tokens: gitlab_tokens_count }));
             fetchData();
         } catch (error) {
-            toastError(t('importFailed') + ': ' + ((error as any).response?.data?.detail || 'Unknown error'));
+            toastError(t('importFailed'), error);
         }
         // Reset file input
         event.target.value = '';

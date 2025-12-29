@@ -7,13 +7,14 @@ interface Toast {
     id: string;
     type: ToastType;
     message: string;
+    detail?: string;
     duration?: number;
 }
 
 interface ToastContextType {
-    addToast: (type: ToastType, message: string, duration?: number) => void;
+    addToast: (type: ToastType, message: string, detail?: string, duration?: number) => void;
     success: (message: string, duration?: number) => void;
-    error: (message: string, duration?: number) => void;
+    error: (message: string, errorObjOrDuration?: any, duration?: number) => void;
     info: (message: string, duration?: number) => void;
     warning: (message: string, duration?: number) => void;
 }
@@ -27,9 +28,9 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setToasts(prev => prev.filter(t => t.id !== id));
     }, []);
 
-    const addToast = useCallback((type: ToastType, message: string, duration = 3000) => {
+    const addToast = useCallback((type: ToastType, message: string, detail?: string, duration = 3000) => {
         const id = Math.random().toString(36).substring(2, 9);
-        setToasts(prev => [...prev, { id, type, message, duration }]);
+        setToasts(prev => [...prev, { id, type, message, detail, duration }]);
 
         if (duration > 0) {
             setTimeout(() => {
@@ -38,10 +39,37 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
     }, [removeToast]);
 
-    const success = (message: string, duration?: number) => addToast('success', message, duration);
-    const error = (message: string, duration?: number) => addToast('error', message, duration);
-    const info = (message: string, duration?: number) => addToast('info', message, duration);
-    const warning = (message: string, duration?: number) => addToast('warning', message, duration);
+    const success = (message: string, duration?: number) => addToast('success', message, undefined, duration);
+
+    // Enhanced error handler that accepts an optional error object
+    const error = (message: string, errorObjOrDuration?: any, duration?: number) => {
+        let detail = undefined;
+        let finalDuration = 3000;
+
+        if (typeof errorObjOrDuration === 'number') {
+            finalDuration = errorObjOrDuration;
+        } else if (errorObjOrDuration) {
+            // Safe extraction of error message
+            if (errorObjOrDuration.response?.data?.detail) {
+                // FastAPI default error structure
+                const d = errorObjOrDuration.response.data.detail;
+                detail = typeof d === 'string' ? d : JSON.stringify(d);
+            } else if (errorObjOrDuration.message) {
+                // Standard Error object
+                detail = errorObjOrDuration.message;
+            } else if (typeof errorObjOrDuration === 'string') {
+                detail = errorObjOrDuration;
+            }
+
+            if (typeof duration === 'number') {
+                finalDuration = duration;
+            }
+        }
+        addToast('error', message, detail, finalDuration);
+    };
+
+    const info = (message: string, duration?: number) => addToast('info', message, undefined, duration);
+    const warning = (message: string, duration?: number) => addToast('warning', message, undefined, duration);
 
     return (
         <ToastContext.Provider value={{ addToast, success, error, info, warning }}>
@@ -65,7 +93,14 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                             {toast.type === 'info' && <Info className="w-5 h-5 text-blue-600" />}
                             {toast.type === 'warning' && <AlertTriangle className="w-5 h-5 text-yellow-600" />}
                         </div>
-                        <div className="flex-1 text-sm font-medium whitespace-pre-wrap">{toast.message}</div>
+                        <div className="flex-1 min-w-0">
+                            <div className="text-sm font-medium whitespace-pre-wrap">{toast.message}</div>
+                            {toast.detail && (
+                                <div className="mt-1 text-xs opacity-90 font-mono break-all bg-black/5 p-1.5 rounded">
+                                    {toast.detail}
+                                </div>
+                            )}
+                        </div>
                         <button
                             onClick={() => removeToast(toast.id)}
                             className="shrink-0 p-1 hover:bg-black/5 rounded-lg transition-colors"
