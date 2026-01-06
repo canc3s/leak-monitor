@@ -221,6 +221,7 @@ CREATE TABLE `finding_validations` (
   `is_valid` tinyint(1) NOT NULL DEFAULT 0 COMMENT "Validation Status",
   `validation_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT "Validation Time",
   `identity` varchar(255) NOT NULL DEFAULT "" COMMENT "Identity info",
+  `secret` varchar(4000) NOT NULL DEFAULT "" COMMENT "Secret Value",
   `account_id` varchar(255) NOT NULL DEFAULT "" COMMENT "Account/Org ID",
   `scopes` json NOT NULL COMMENT "Scopes/Permissions",
   `meta` json NOT NULL COMMENT "Metadata",

@@ -98,8 +98,6 @@ const CredentialVerificationModal: React.FC<CredentialVerificationModalProps> = 
                 }));
                 setBulkItems(items);
                 setSecret(''); // clear single secret
-                setBulkItems(items);
-                setSecret(''); // clear single secret
             }
         } else if (verificationItems.length > 0) {
             // Generic Verification Mode (e.g. from ValidationResults)
@@ -123,9 +121,10 @@ const CredentialVerificationModal: React.FC<CredentialVerificationModalProps> = 
             setValidatorId(initialValidatorId || (availableValidators[0]?.id || ''));
             setBulkItems([]);
         }
-    }, [isOpen, findings, verificationItems, initialSecret, initialValidatorId, availableValidators]); // Dependency on availableValidators so it picks up the list if loaded fast
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [isOpen]);
 
-    // Need to handle when availableValidators loads LATER than isOpen
+    // Handle validator selection update when validators load
     useEffect(() => {
         if (isOpen && !validatorId && availableValidators.length > 0) {
             if (findings.length === 1) {
@@ -138,7 +137,7 @@ const CredentialVerificationModal: React.FC<CredentialVerificationModalProps> = 
                 setValidatorId(availableValidators[0].id);
             }
         }
-    }, [availableValidators, isOpen]);
+    }, [availableValidators, isOpen, validatorId, findings, verificationItems]);
 
 
     const strip = (s: string) => {
