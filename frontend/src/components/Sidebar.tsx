@@ -25,6 +25,8 @@ const Sidebar = () => {
         { to: '/organizations', icon: Building, label: t('organizations') },
         { to: '/allowlists', icon: ShieldCheck, label: t('allowlists') },
         { to: '/alerts', icon: Bell, label: t('alerts') },
+        { to: '/validators', icon: ShieldCheck, label: t('validators') || 'Validators' },
+        { to: '/validations', icon: ShieldCheck, label: t('verifiedCredentials') || 'Results' },
         { to: '/settings', icon: Settings, label: t('settings') },
     ];
 

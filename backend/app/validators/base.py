@@ -1,11 +1,10 @@
 from abc import ABC, abstractmethod
-from typing import Tuple, Optional
+from app.schemas.validation import ValidationResultBase
 
 class BaseValidator(ABC):
     @abstractmethod
-    def validate(self, token: str) -> Tuple[bool, Optional[str]]:
+    async def validate(self, token: str) -> ValidationResultBase:
         """
-        Validates the given token.
-        Returns a tuple (is_valid, error_message).
+        Validates the token and returns a ValidationResultBase object.
         """
         pass

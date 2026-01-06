@@ -10,6 +10,8 @@ import Settings from './pages/Settings';
 import Allowlists from './pages/Allowlists';
 
 import Findings from './pages/Findings';
+import Validators from './pages/Validators';
+import ValidationResults from './pages/ValidationResults';
 
 function App() {
   return (
@@ -25,6 +27,8 @@ function App() {
               <Route path="settings" element={<Settings />} />
               <Route path="/allowlists" element={<Allowlists />} />
               <Route path="findings" element={<Findings />} />
+              <Route path="validators" element={<Validators />} />
+              <Route path="validations" element={<ValidationResults />} />
             </Route>
           </Routes>
         </Router>

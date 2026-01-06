@@ -209,3 +209,23 @@ CREATE TABLE `global_allowlists` (
   KEY `idx_global_allowlists_type` (`type`),
   KEY `idx_global_allowlists_rule_id` (`rule_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT="Global Allowlists Table";
+
+-- ----------------------------
+-- Table structure for finding_validations
+-- ----------------------------
+DROP TABLE IF EXISTS `finding_validations`;
+CREATE TABLE `finding_validations` (
+  `id` int NOT NULL AUTO_INCREMENT COMMENT "Primary Key",
+  `finding_id` int NOT NULL DEFAULT 0 COMMENT "Related Finding ID",
+  `validator_id` varchar(100) NOT NULL DEFAULT "" COMMENT "Validator ID Used",
+  `is_valid` tinyint(1) NOT NULL DEFAULT 0 COMMENT "Validation Status",
+  `validation_time` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT "Validation Time",
+  `identity` varchar(255) NOT NULL DEFAULT "" COMMENT "Identity info",
+  `account_id` varchar(255) NOT NULL DEFAULT "" COMMENT "Account/Org ID",
+  `scopes` json NOT NULL COMMENT "Scopes/Permissions",
+  `meta` json NOT NULL COMMENT "Metadata",
+  `raw_response` varchar(4000) NOT NULL DEFAULT "" COMMENT "Raw Validation Response",
+  PRIMARY KEY (`id`),
+  KEY `idx_finding_validations_finding_id` (`finding_id`),
+  KEY `idx_finding_validations_is_valid` (`is_valid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT="Finding Validations Table";

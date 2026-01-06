@@ -164,7 +164,7 @@ async def delete_finding(finding_id: int, db: AsyncSession = Depends(get_db)):
 class DeleteFindingsRequest(BaseModel):
     ids: list[int]
 
-@router.delete("/")
+@router.delete("")
 async def delete_findings(request: DeleteFindingsRequest, db: AsyncSession = Depends(get_db)):
     await crud.delete_findings(db, request.ids)
     return {"message": f"Deleted {len(request.ids)} findings"}
