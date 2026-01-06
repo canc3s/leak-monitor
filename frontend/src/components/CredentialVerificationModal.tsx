@@ -140,12 +140,25 @@ const CredentialVerificationModal: React.FC<CredentialVerificationModalProps> = 
     }, [availableValidators, isOpen, validatorId, findings, verificationItems]);
 
 
+    const getStripSet = (chars: string) => {
+        // Handle common escape sequences if typed literally
+        let processed = chars
+            .replace(/\\n/g, '\n')
+            .replace(/\\t/g, '\t')
+            .replace(/\\r/g, '\r')
+            .replace(/\\"/g, '"')
+            .replace(/\\'/g, "'");
+        return processed;
+    };
+
     const strip = (s: string) => {
         if (!stripChars) return s;
+        const chars = getStripSet(stripChars);
+
         let start = 0;
         let end = s.length;
-        while (start < end && stripChars.includes(s[start])) start++;
-        while (end > start && stripChars.includes(s[end - 1])) end--;
+        while (start < end && chars.includes(s[start])) start++;
+        while (end > start && chars.includes(s[end - 1])) end--;
         return s.substring(start, end);
     };
 
@@ -260,71 +273,87 @@ const CredentialVerificationModal: React.FC<CredentialVerificationModalProps> = 
                             value={secret}
                             onChange={(e) => setSecret(e.target.value)}
                         />
-                    </div>
-                )}
-
-                {isBulk && (
-                    <div className="border border-gray-200 rounded-lg overflow-hidden max-h-[300px] overflow-y-auto">
-                        <table className="min-w-full divide-y divide-gray-200">
-                            <thead className="bg-gray-50 sticky top-0">
-                                <tr>
-                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">{t('idLabel')}</th>
-                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">{t('secretPreview')}</th>
-                                    <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">{t('statusLabel')}</th>
-                                </tr>
-                            </thead>
-                            <tbody className="bg-white divide-y divide-gray-200">
-                                {bulkItems.map(item => {
-                                    const displaySecret = strip(item.secret);
-                                    return (
-                                        <tr key={item.id}>
-                                            <td className="px-4 py-2 text-xs font-mono text-gray-500">{item.id}</td>
-                                            <td className="px-4 py-2 text-xs font-mono text-gray-700 truncate max-w-[200px]" title={displaySecret}>
-                                                {displaySecret}
-                                            </td>
-                                            <td className="px-4 py-2 text-right">
-                                                {item.status === 'pending' && <span className="text-gray-400 text-xs">{t('pending')}</span>}
-                                                {item.status === 'verifying' && <span className="text-indigo-600 text-xs animate-pulse">{t('verifying')}</span>}
-                                                {item.status === 'valid' && <span className="text-green-600 text-xs font-bold flex items-center justify-end gap-1"><Check className="w-3 h-3" /> {t('valid')}</span>}
-                                                {item.status === 'invalid' && <span className="text-red-600 text-xs flex items-center justify-end gap-1" title={item.error}><ShieldCheck className="w-3 h-3" /> {t('invalid')}</span>}
-                                            </td>
-                                        </tr>
-                                    )
-                                })}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-
-                {isBulk && bulkProgress > 0 && bulkProgress < bulkItems.length && (
-                    <div className="w-full bg-gray-200 rounded-full h-2.5">
-                        <div className="bg-indigo-600 h-2.5 rounded-full" style={{ width: `${(bulkProgress / bulkItems.length) * 100}%` }}></div>
-                    </div>
-                )}
-
-                {/* Results Display for Single Item */}
-                {!isBulk && singleResult && (
-                    <div className={`p-4 rounded-md ${singleResult.is_valid ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}>
-                        <p className="font-medium flex items-center gap-2">
-                            {singleResult.is_valid ? <Check className="w-4 h-4" /> : <ShieldCheck className="w-4 h-4" />}
-                            {singleResult.is_valid ? t('validCredential') : t('invalidCredential')}
-                        </p>
-                        {singleResult.identity && <p className="text-sm mt-1">{t('identityLabel')}: {singleResult.identity}</p>}
-                        {!singleResult.is_valid && singleResult.raw_response && (
-                            <p className="text-xs mt-1 font-mono">{singleResult.raw_response}</p>
+                        {stripChars && (
+                            <div className="mt-2 text-xs text-gray-500">
+                                <span className="font-medium">{t('preview') || "Preview via Strip"}: </span>
+                                <span className="font-mono bg-gray-50 px-1 rounded border border-gray-200 text-gray-700 break-all">
+                                    {strip(secret)}
+                                </span>
+                            </div>
                         )}
                     </div>
                 )}
 
-                {/* Results Display for Bulk */}
-                {isBulk && bulkResult && (
-                    <div className={`p-4 rounded-md ${bulkResult.valid > 0 ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}>
-                        <div>
-                            <p className="font-medium">{t('bulkVerificationComplete')}</p>
-                            <p>{format('bulkVerificationResult', { valid: bulkResult.valid, total: bulkResult.total })}</p>
+                {
+                    isBulk && (
+                        <div className="border border-gray-200 rounded-lg overflow-hidden max-h-[300px] overflow-y-auto">
+                            <table className="min-w-full divide-y divide-gray-200">
+                                <thead className="bg-gray-50 sticky top-0">
+                                    <tr>
+                                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">{t('idLabel')}</th>
+                                        <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">{t('secretPreview')}</th>
+                                        <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">{t('statusLabel')}</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="bg-white divide-y divide-gray-200">
+                                    {bulkItems.map(item => {
+                                        const displaySecret = strip(item.secret);
+                                        return (
+                                            <tr key={item.id}>
+                                                <td className="px-4 py-2 text-xs font-mono text-gray-500">{item.id}</td>
+                                                <td className="px-4 py-2 text-xs font-mono text-gray-700 truncate max-w-[200px]" title={displaySecret}>
+                                                    {displaySecret}
+                                                </td>
+                                                <td className="px-4 py-2 text-right">
+                                                    {item.status === 'pending' && <span className="text-gray-400 text-xs">{t('pending')}</span>}
+                                                    {item.status === 'verifying' && <span className="text-indigo-600 text-xs animate-pulse">{t('verifying')}</span>}
+                                                    {item.status === 'valid' && <span className="text-green-600 text-xs font-bold flex items-center justify-end gap-1"><Check className="w-3 h-3" /> {t('valid')}</span>}
+                                                    {item.status === 'invalid' && <span className="text-red-600 text-xs flex items-center justify-end gap-1" title={item.error}><ShieldCheck className="w-3 h-3" /> {t('invalid')}</span>}
+                                                </td>
+                                            </tr>
+                                        )
+                                    })}
+                                </tbody>
+                            </table>
                         </div>
-                    </div>
-                )}
+                    )
+                }
+
+                {
+                    isBulk && bulkProgress > 0 && bulkProgress < bulkItems.length && (
+                        <div className="w-full bg-gray-200 rounded-full h-2.5">
+                            <div className="bg-indigo-600 h-2.5 rounded-full" style={{ width: `${(bulkProgress / bulkItems.length) * 100}%` }}></div>
+                        </div>
+                    )
+                }
+
+                {/* Results Display for Single Item */}
+                {
+                    !isBulk && singleResult && (
+                        <div className={`p-4 rounded-md ${singleResult.is_valid ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}>
+                            <p className="font-medium flex items-center gap-2">
+                                {singleResult.is_valid ? <Check className="w-4 h-4" /> : <ShieldCheck className="w-4 h-4" />}
+                                {singleResult.is_valid ? t('validCredential') : t('invalidCredential')}
+                            </p>
+                            {singleResult.identity && <p className="text-sm mt-1">{t('identityLabel')}: {singleResult.identity}</p>}
+                            {!singleResult.is_valid && singleResult.raw_response && (
+                                <p className="text-xs mt-1 font-mono">{singleResult.raw_response}</p>
+                            )}
+                        </div>
+                    )
+                }
+
+                {/* Results Display for Bulk */}
+                {
+                    isBulk && bulkResult && (
+                        <div className={`p-4 rounded-md ${bulkResult.valid > 0 ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}>
+                            <div>
+                                <p className="font-medium">{t('bulkVerificationComplete')}</p>
+                                <p>{format('bulkVerificationResult', { valid: bulkResult.valid, total: bulkResult.total })}</p>
+                            </div>
+                        </div>
+                    )
+                }
 
                 <div className="flex justify-end gap-3 mt-6">
                     <button
@@ -342,8 +371,8 @@ const CredentialVerificationModal: React.FC<CredentialVerificationModalProps> = 
                         {t('verify') || 'Verify'}
                     </button>
                 </div>
-            </div>
-        </Modal>
+            </div >
+        </Modal >
     );
 };
 
