@@ -7,11 +7,11 @@ class Settings(BaseSettings):
     
     # Scanning Limits
     MAX_FILE_SIZE_BYTES: int = 1024 * 1024 # 1MB
-    CONTEXT_CHARS: int = 150
+    CONTEXT_CHARS: int = 250
     
     # Monitor Intervals (seconds)
     MONITOR_INTERVAL_GITHUB: int = 60
-    GITHUB_REQUEST_DELAY: float = 1.5 # Seconds between requests to respect rate limit (5000/hr)
+    GITHUB_REQUEST_DELAY: float = 1 # Seconds between requests to respect rate limit (5000/hr)
     MONITOR_INTERVAL_GITLAB: int = 60
     MONITOR_INTERVAL_PASTEBIN: int = 60
     MONITOR_INTERVAL_PYPI: int = 300

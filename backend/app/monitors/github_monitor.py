@@ -129,6 +129,13 @@ class GitHubMonitor(BaseMonitor):
                 # --- Issue/PR Comment Search ---
                 if self.include_issue_comments or self.include_pr_comments:
                     await self._search_issues(keyword, scope)
+                
+                # --- Commit Search ---
+                await self._search_commits(keyword, scope)
+        
+        # --- Gist Monitor (Global/Firehose) ---
+        # Runs once per interval, not per keyword
+        await self._process_gists()
 
     async def _search_code(self, keyword: str, scope: str):
         if not self.tokens:
@@ -157,77 +164,74 @@ class GitHubMonitor(BaseMonitor):
         except Exception as e:
             print(f"GitHub Search Error: {e}")
 
-    def _sync_search_code(self, query: str) -> List[Dict[str, Any]]:
-        # This runs in a thread pool
+    def _monitor_gists(self):
+        # This is a sync function to be run in executor
+        # Gists search API is not really available effectively for keywords.
+        # We use the public gist firehose or list gists.
+        # For simplicity in this monitors, we fetch recent public gists.
+        # Note: This is high volume. We check 1 page (30-100 items).
         results = []
         try:
             from app.core.config import settings
-            time.sleep(settings.GITHUB_REQUEST_DELAY)
-            code_results = self.client.search_code(query=query)
-            for i, item in enumerate(code_results):
-                if i >= 10: break
-                try:
-                    content = item.decoded_content.decode('utf-8')
-                    results.append({
-                        "content": content,
-                        "path": item.path,
-                        "html_url": item.html_url,
-                        "obj": item
-                    })
-                except Exception:
-                    continue
-        except GithubException as e:
-            self._handle_github_error(e)
-        return results
-
-    async def _search_issues(self, keyword: str, scope: str):
-        targets = []
-        if self.include_issue_comments:
-            targets.append("is:issue")
-        if self.include_pr_comments:
-            targets.append("is:pr")
+            import datetime
             
-        for target in targets:
-            if not self.running:
-                break
+            # Use last_check if available, else recent
+            since = self.last_gist_check if hasattr(self, 'last_gist_check') else datetime.datetime.utcnow() - datetime.timedelta(minutes=10)
+            self.last_gist_check = datetime.datetime.utcnow()
+            
+            # API: GET /gists/public (can pass since)
+            # PyGithub: get_gists(since)
+            # time.sleep(settings.GITHUB_REQUEST_DELAY) # Rate limit protection
+            
+            public_gists = self.client.get_gists(since=since)
+            # Limit to first page/quantity to avoid blocking too long
+            count = 0
+            for gist in public_gists:
+                if count > 50: break 
+                count += 1
                 
-            query = f"{keyword} {scope} {target} sort:updated-desc"
-            print(f"Searching {target}: {query}")
-            try:
-                loop = asyncio.get_event_loop()
-                results = await loop.run_in_executor(None, self._sync_search_issues, query)
-                await self._process_results(results, "issue")
-            except BadCredentialsException as e:
-                await self._invalidate_current_token(str(e))
-            except GithubException as e:
-                if e.status == 401:
-                    await self._invalidate_current_token(str(e))
-                else:
-                    print(f"GitHub Search Error: {e}")
-            except Exception as e:
-                print(f"GitHub Search Error: {e}")
-
-    def _sync_search_issues(self, query: str) -> List[Dict[str, Any]]:
-        results = []
-        try:
-            from app.core.config import settings
-            time.sleep(settings.GITHUB_REQUEST_DELAY)
-            issue_results = self.client.search_issues(query=query)
-            for i, item in enumerate(issue_results):
-                if i >= 10: break
                 try:
-                    content = f"{item.title}\n{item.body}"
-                    results.append({
-                        "content": content,
-                        "path": f"issue #{item.number}",
-                        "html_url": item.html_url,
-                        "obj": item
-                    })
+                    # Gist files
+                    gist_content = ""
+                    for filename, file_obj in gist.files.items():
+                        # file_obj.content might be truncated or require fetch? 
+                        # PyGithub loads it lazy? 
+                        # file_obj.content is available if loaded.
+                        # For public gists list, files content might not be fully populated? 
+                        # Usually we need to fetch the gist detail or check raw_url.
+                        if file_obj.content:
+                             gist_content += f"\n--- File: {filename} ---\n{file_obj.content}"
+                    
+                    if gist_content:
+                        description = gist.description or "No description"
+                        results.append({
+                            "content": f"{description}\n{gist_content}",
+                            "path": f"Gist {gist.id}",
+                            "html_url": gist.html_url,
+                            "obj": gist
+                        })
                 except Exception:
                     continue
+                    
         except GithubException as e:
-            self._handle_github_error(e)
+             self._handle_github_error(e)
+        except Exception as e:
+             print(f"Gist Monitor Error: {e}")
+             
         return results
+
+    async def _process_gists(self):
+        if not self.tokens:
+            return
+        
+        print("Monitoring Gists...")
+        try:
+             loop = asyncio.get_event_loop()
+             # Run sync fetch
+             results = await loop.run_in_executor(None, self._monitor_gists)
+             await self._process_results(results, "gist")
+        except Exception as e:
+             print(f"Failed to process gists: {e}")
 
     async def _process_results(self, results: List[Dict[str, Any]], source_type: str):
         for item in results:
@@ -271,12 +275,25 @@ class GitHubMonitor(BaseMonitor):
 
         async with AsyncSessionLocal() as session:
             for match in matches:
+                # Determine file path based on source type
+                if source_type == "code":
+                    file_path = item.path
+                elif source_type == "issue":
+                    file_path = f"Issue #{item.number}"
+                elif source_type == "commit":
+                    # Commit result doesn't have number, it has SHA (in obj) or path (set in _sync function)
+                    file_path = f"Commit {item.sha[:7]}"
+                elif source_type == "gist":
+                    file_path = f"Gist {item.id}"
+                else:
+                    file_path = "Unknown"
+
                 finding_data = {
                     "rule_id": match['rule_id'],
                     "description": match.get('description'),
                     "severity": match.get('severity', 'medium'),
                     "match_content": match['match'],
-                    "file_path": item.path if source_type == "code" else f"Issue #{item.number}",
+                    "file_path": file_path,
                     "url": item.html_url,
                     "source": "github",
                     "organization_id": organization_id,

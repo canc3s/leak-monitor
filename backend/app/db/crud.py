@@ -2,6 +2,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy import select
 from app.models.finding import FindingModel
+from app.models.finding_context import FindingContextModel
 import hashlib
 import time
 
