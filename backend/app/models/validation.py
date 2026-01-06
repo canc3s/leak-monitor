@@ -11,6 +11,7 @@ class FindingValidationModel(Base):
     is_valid = Column(Boolean, default=False, index=True)
     validation_time = Column(DateTime, server_default=func.now())
     identity = Column(String(255), default="")
+    secret = Column(Text, default="")
     account_id = Column(String(255), default="")
     scopes = Column(JSON, default=list)
     meta = Column(JSON, default=dict)

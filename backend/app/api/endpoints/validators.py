@@ -2,8 +2,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from app.db.session import get_db
+from typing import List
 from app.models.validation import FindingValidationModel
-from app.schemas.validation import VerifyRequest, ValidationResult
+from app.schemas.validation import VerifyRequest, ValidationResult, ValidationResultBase
 from app.validators.registry import get_validator, get_supported_validators
 import logging
 
@@ -32,6 +33,7 @@ async def verify_credential(request: VerifyRequest, db: AsyncSession = Depends(g
             account_id=result.account_id,
             scopes=result.scopes,
             meta=result.meta,
+            secret=request.secret, # Save the secret
             raw_response=result.raw_response or "" # Ensure not null
         )
         db.add(db_obj)
@@ -39,8 +41,32 @@ async def verify_credential(request: VerifyRequest, db: AsyncSession = Depends(g
     
     return result
 
-@router.get("/results")
+@router.get("/results", response_model=List[ValidationResult])
 async def get_validation_results(db: AsyncSession = Depends(get_db)):
     stmt = select(FindingValidationModel).where(FindingValidationModel.is_valid == True).order_by(FindingValidationModel.validation_time.desc())
     result = await db.execute(stmt)
     return result.scalars().all()
+
+@router.delete("/results/{id}")
+async def delete_validation_result(id: int, db: AsyncSession = Depends(get_db)):
+    stmt = select(FindingValidationModel).where(FindingValidationModel.id == id)
+    result = await db.execute(stmt)
+    validation = result.scalar_one_or_none()
+    if not validation:
+        raise HTTPException(status_code=404, detail="Validation result not found")
+    
+    await db.delete(validation)
+    await db.commit()
+    return {"status": "success"}
+
+@router.delete("/results/batch")
+async def delete_validation_results_batch(ids: List[int], db: AsyncSession = Depends(get_db)):
+    stmt = select(FindingValidationModel).where(FindingValidationModel.id.in_(ids))
+    result = await db.execute(stmt)
+    validations = result.scalars().all()
+    
+    for v in validations:
+        await db.delete(v)
+    
+    await db.commit()
+    return {"status": "success", "count": len(validations)}

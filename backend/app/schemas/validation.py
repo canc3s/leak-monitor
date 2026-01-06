@@ -8,6 +8,7 @@ class ValidationResultBase(BaseModel):
     account_id: Optional[str] = None
     scopes: Optional[List[str]] = []
     meta: Optional[Dict[str, Any]] = {}
+    secret: Optional[str] = None
     raw_response: Optional[str] = None
 
 class ValidationResultCreate(ValidationResultBase):

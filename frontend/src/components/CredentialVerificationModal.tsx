@@ -19,17 +19,22 @@ interface CredentialVerificationModalProps {
     onClose: () => void;
     // detailed items from findings
     findings?: Finding[];
+    // Generic items for re-verification
+    verificationItems?: { id: number; secret: string; validatorId?: string }[];
     // OR optional initial values for manual mode
     initialValidatorId?: string;
     initialSecret?: string;
+    onVerificationComplete?: (results: any) => void;
 }
 
 const CredentialVerificationModal: React.FC<CredentialVerificationModalProps> = ({
     isOpen,
     onClose,
     findings = [],
+    verificationItems = [],
     initialValidatorId = '',
-    initialSecret = ''
+    initialSecret = '',
+    onVerificationComplete
 }) => {
     const { t } = useI18n();
     const format = (key: string, vars?: Record<string, any>) => {
@@ -93,6 +98,24 @@ const CredentialVerificationModal: React.FC<CredentialVerificationModalProps> = 
                 }));
                 setBulkItems(items);
                 setSecret(''); // clear single secret
+                setBulkItems(items);
+                setSecret(''); // clear single secret
+            }
+        } else if (verificationItems.length > 0) {
+            // Generic Verification Mode (e.g. from ValidationResults)
+            if (verificationItems.length === 1) {
+                setSecret(verificationItems[0].secret);
+                setValidatorId(verificationItems[0].validatorId || initialValidatorId || (availableValidators[0]?.id || ''));
+                setBulkItems([]);
+            } else {
+                setValidatorId(verificationItems[0].validatorId || initialValidatorId || (availableValidators[0]?.id || ''));
+                const items = verificationItems.map(f => ({
+                    id: f.id,
+                    secret: f.secret,
+                    status: 'pending' as const
+                }));
+                setBulkItems(items);
+                setSecret('');
             }
         } else {
             // Manual Mode
@@ -100,7 +123,7 @@ const CredentialVerificationModal: React.FC<CredentialVerificationModalProps> = 
             setValidatorId(initialValidatorId || (availableValidators[0]?.id || ''));
             setBulkItems([]);
         }
-    }, [isOpen, findings, initialSecret, initialValidatorId, availableValidators]); // Dependency on availableValidators so it picks up the list if loaded fast
+    }, [isOpen, findings, verificationItems, initialSecret, initialValidatorId, availableValidators]); // Dependency on availableValidators so it picks up the list if loaded fast
 
     // Need to handle when availableValidators loads LATER than isOpen
     useEffect(() => {
@@ -109,6 +132,8 @@ const CredentialVerificationModal: React.FC<CredentialVerificationModalProps> = 
                 const rule = findings[0].rule_id.toLowerCase();
                 const match = availableValidators.find(v => rule.includes(v.id.split('-')[0]));
                 setValidatorId(match ? match.id : availableValidators[0].id);
+            } else if (verificationItems.length === 1 && verificationItems[0].validatorId) {
+                setValidatorId(verificationItems[0].validatorId);
             } else if (!validatorId) {
                 setValidatorId(availableValidators[0].id);
             }
@@ -161,7 +186,11 @@ const CredentialVerificationModal: React.FC<CredentialVerificationModalProps> = 
                     setBulkProgress(i + 1);
                 }
 
-                setBulkResult({ total: bulkItems.length, valid: validCount });
+
+                const result = { total: bulkItems.length, valid: validCount, items: newItems };
+                setBulkResult(result);
+                if (onVerificationComplete) onVerificationComplete(result);
+
                 if (validCount > 0) success(format('bulkVerificationComplete', { count: validCount, total: bulkItems.length }) || `Bulk Verification: ${validCount} valid`);
 
             } else {
@@ -175,6 +204,8 @@ const CredentialVerificationModal: React.FC<CredentialVerificationModalProps> = 
                     finding_id: findingId
                 });
                 setSingleResult(res.data);
+                if (onVerificationComplete) onVerificationComplete(res.data);
+
                 if (res.data.is_valid) success(t('verificationSuccess') || 'Verified Successfully');
                 else toastError(t('verificationFailed') || 'Verification Failed');
             }
@@ -230,7 +261,7 @@ const CredentialVerificationModal: React.FC<CredentialVerificationModalProps> = 
                             value={secret}
                             onChange={(e) => setSecret(e.target.value)}
                         />
-                    </div> 
+                    </div>
                 )}
 
                 {isBulk && (
@@ -256,7 +287,7 @@ const CredentialVerificationModal: React.FC<CredentialVerificationModalProps> = 
                                                 {item.status === 'pending' && <span className="text-gray-400 text-xs">{t('pending')}</span>}
                                                 {item.status === 'verifying' && <span className="text-indigo-600 text-xs animate-pulse">{t('verifying')}</span>}
                                                 {item.status === 'valid' && <span className="text-green-600 text-xs font-bold flex items-center justify-end gap-1"><Check className="w-3 h-3" /> {t('valid')}</span>}
-                                                {item.status === 'invalid' && <span className="text-red-600 text-xs flex items-center justify-end gap-1" title={item.error}><ShieldCheck className="w-3 h-3" /> {t('invalid')}</span>} 
+                                                {item.status === 'invalid' && <span className="text-red-600 text-xs flex items-center justify-end gap-1" title={item.error}><ShieldCheck className="w-3 h-3" /> {t('invalid')}</span>}
                                             </td>
                                         </tr>
                                     )
@@ -284,7 +315,7 @@ const CredentialVerificationModal: React.FC<CredentialVerificationModalProps> = 
                             <p className="text-xs mt-1 font-mono">{singleResult.raw_response}</p>
                         )}
                     </div>
-                )} 
+                )}
 
                 {/* Results Display for Bulk */}
                 {isBulk && bulkResult && (
