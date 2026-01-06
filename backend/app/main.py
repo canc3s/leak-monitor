@@ -82,3 +82,5 @@ app.include_router(alerts.router, prefix="/api/alerts", tags=["alerts"])
 app.include_router(maintenance.router, prefix="/api/maintenance", tags=["maintenance"])
 app.include_router(allowlists.router, prefix="/api/allowlists", tags=["allowlists"])
 app.include_router(validators.router, prefix="/api/validators", tags=["validators"])
+
+# Trigger reload

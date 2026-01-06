@@ -171,31 +171,52 @@ const CredentialVerificationModal: React.FC<CredentialVerificationModalProps> = 
                 setBulkProgress(0);
                 const newItems = [...bulkItems];
 
-                for (let i = 0; i < newItems.length; i++) {
-                    const item = newItems[i];
-                    newItems[i] = { ...item, status: 'verifying' };
-                    setBulkItems([...newItems]);
+                // Group by stripped secret
+                const secretGroups: Record<string, number[]> = {};
+                newItems.forEach((item, index) => {
+                    // Initialize status
+                    newItems[index] = { ...item, status: 'verifying', error: undefined };
 
-                    const secretToTest = strip(item.secret);
+                    const s = strip(item.secret);
+                    if (!secretGroups[s]) secretGroups[s] = [];
+                    secretGroups[s].push(index);
+                });
+                setBulkItems([...newItems]);
+
+                const uniqueSecrets = Object.keys(secretGroups);
+                let processedCount = 0;
+
+                for (let i = 0; i < uniqueSecrets.length; i++) {
+                    const secretToTest = uniqueSecrets[i];
+                    const indices = secretGroups[secretToTest];
+                    const representativeId = newItems[indices[0]].id;
 
                     try {
                         const res = await axios.post('/api/validators/verify', {
                             validator_id: validatorId,
                             secret: secretToTest,
-                            finding_id: item.id
+                            finding_id: representativeId
                         });
 
-                        if (res.data.is_valid) {
-                            validCount++;
-                            newItems[i] = { ...item, status: 'valid' };
-                        } else {
-                            newItems[i] = { ...item, status: 'invalid', error: res.data.raw_response };
-                        }
+                        indices.forEach(idx => {
+                            if (res.data.is_valid) {
+                                newItems[idx] = { ...newItems[idx], status: 'valid' };
+                            } else {
+                                newItems[idx] = { ...newItems[idx], status: 'invalid', error: res.data.raw_response };
+                            }
+                        });
+
+                        if (res.data.is_valid) validCount += indices.length;
+
                     } catch (e: any) {
-                        newItems[i] = { ...item, status: 'invalid', error: e.message };
+                        indices.forEach(idx => {
+                            newItems[idx] = { ...newItems[idx], status: 'invalid', error: e.message };
+                        });
                     }
+
+                    processedCount += indices.length;
                     setBulkItems([...newItems]);
-                    setBulkProgress(i + 1);
+                    setBulkProgress(processedCount);
                 }
 
 
