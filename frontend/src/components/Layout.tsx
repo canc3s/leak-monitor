@@ -1,8 +1,10 @@
 import React from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
+import { useI18n } from '../i18n/I18nContext';
 
 const Layout: React.FC = () => {
     const location = useLocation();
+    const { t } = useI18n();
 
     return (
         <div className="min-h-screen bg-gray-100 text-gray-900 font-sans">
@@ -11,7 +13,7 @@ const Layout: React.FC = () => {
                     <div className="flex justify-between h-16">
                         <div className="flex">
                             <div className="flex-shrink-0 flex items-center">
-                                <span className="text-xl font-bold text-indigo-600">LeakMonitor</span>
+                                <span className="text-xl font-bold text-indigo-600">{t('appName')}</span>
                             </div>
                             <div className="hidden sm:ml-6 sm:flex sm:space-x-8">
                                 <Link
@@ -21,7 +23,7 @@ const Layout: React.FC = () => {
                                             : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
                                         }`}
                                 >
-                                    Dashboard
+                                    {t('dashboard')}
                                 </Link>
                                 <Link
                                     to="/rules"
@@ -30,7 +32,7 @@ const Layout: React.FC = () => {
                                             : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700'
                                         }`}
                                 >
-                                    Rules
+                                    {t('rules')}
                                 </Link>
                             </div>
                         </div>

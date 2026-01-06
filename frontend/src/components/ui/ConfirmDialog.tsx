@@ -1,6 +1,7 @@
 import React from 'react';
 import Modal from './Modal';
 import { AlertTriangle } from 'lucide-react';
+import { useI18n } from '../../i18n/I18nContext';
 
 interface ConfirmDialogProps {
     isOpen: boolean;
@@ -19,10 +20,12 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
     onConfirm,
     title,
     message,
-    confirmText = 'Confirm',
-    cancelText = 'Cancel',
+    confirmText,
+    cancelText,
     type = 'danger'
 }) => {
+    const { t } = useI18n();
+
     return (
         <Modal isOpen={isOpen} onClose={onClose} title={title} maxWidth="max-w-md">
             <div className="flex flex-col gap-4">
@@ -43,7 +46,7 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                         onClick={onClose}
                         className="px-4 py-2 text-slate-700 hover:bg-slate-100 rounded-lg transition-colors font-medium"
                     >
-                        {cancelText}
+                        {cancelText ?? t('cancel')}
                     </button>
                     <button
                         onClick={() => {
@@ -55,7 +58,7 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
                                     'bg-blue-600 hover:bg-blue-700'
                             }`}
                     >
-                        {confirmText}
+                        {confirmText ?? t('confirm')}
                     </button>
                 </div>
             </div>

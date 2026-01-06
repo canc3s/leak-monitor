@@ -58,7 +58,7 @@ const Organizations: React.FC = () => {
 
             fetchOrganizations();
             closeModal();
-            success('Organization saved successfully');
+            success(t('organizationSaved'));
         } catch (error) {
             console.error('Failed to save organization:', error);
             toastError(t('failedToSaveOrganization'));
@@ -75,7 +75,7 @@ const Organizations: React.FC = () => {
         try {
             await axios.delete(`/api/organizations/${deleteId}`);
             fetchOrganizations();
-            success('Organization deleted successfully');
+            success(t('organizationDeleted'));
         } catch (error) {
             console.error('Failed to delete:', error);
             toastError(t('failedToDeleteOrganization'));
@@ -162,14 +162,14 @@ const Organizations: React.FC = () => {
                                         <button
                                             onClick={() => openModal(org)}
                                             className="text-indigo-600 hover:text-indigo-900 mr-4"
-                                            title="Edit"
+                                            title={t('edit')}
                                         >
                                             <Edit2 className="w-4 h-4" />
                                         </button>
                                         <button
                                             onClick={() => handleDeleteClick(org.id)}
                                             className="text-red-600 hover:text-red-900"
-                                            title="Delete"
+                                            title={t('delete')}
                                         >
                                             <Trash2 className="w-4 h-4" />
                                         </button>
@@ -233,7 +233,7 @@ const Organizations: React.FC = () => {
                             value={currentOrg.name || ''}
                             onChange={(e) => setCurrentOrg({ ...currentOrg, name: e.target.value })}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
-                            placeholder="e.g. Example Corp"
+                            placeholder={t('namePlaceholder')}
                         />
                     </div>
 
@@ -245,7 +245,7 @@ const Organizations: React.FC = () => {
                             value={currentOrg.pattern || ''}
                             onChange={(e) => setCurrentOrg({ ...currentOrg, pattern: e.target.value })}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none font-mono text-sm transition-all"
-                            placeholder="e.g. example\.com|Example Corp"
+                            placeholder={t('patternPlaceholder')}
                         />
                         <p className="text-xs text-gray-500 mt-1">
                             {t('caseInsensitiveRegexToMatchAgainstContent')}
@@ -253,13 +253,13 @@ const Organizations: React.FC = () => {
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">{t('description')}</label>
                         <textarea
                             value={currentOrg.description || ''}
                             onChange={(e) => setCurrentOrg({ ...currentOrg, description: e.target.value })}
                             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 outline-none transition-all"
                             rows={3}
-                            placeholder="Optional description"
+                            placeholder={t('optionalDescription')}
                         />
                     </div>
 
@@ -269,13 +269,13 @@ const Organizations: React.FC = () => {
                             onClick={closeModal}
                             className="px-4 py-2 text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium transition-colors"
                         >
-                            Cancel
+                            {t('cancel')}
                         </button>
                         <button
                             type="submit"
                             className="px-4 py-2 bg-indigo-600 text-white hover:bg-indigo-700 rounded-lg font-medium transition-colors"
                         >
-                            Save
+                            {t('save')}
                         </button>
                     </div>
                 </form>
@@ -285,9 +285,9 @@ const Organizations: React.FC = () => {
                 isOpen={isConfirmOpen}
                 onClose={() => setIsConfirmOpen(false)}
                 onConfirm={confirmDelete}
-                title="Delete Organization"
+                title={t('deleteOrganizationTitle')}
                 message={t('areYouSureYouWantToDeleteThisOrganization')}
-                confirmText="Delete"
+                confirmText={t('delete')}
                 type="danger"
             />
         </div>

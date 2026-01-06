@@ -86,7 +86,7 @@ export default function Alerts() {
             setEditingAlert(null);
             resetForm();
             fetchData();
-            success('Alert saved successfully');
+            success(t('alertSaved'));
         } catch (error) {
             console.error('Failed to save alert', error);
             toastError(t('failedToSaveAlert'));
@@ -103,10 +103,10 @@ export default function Alerts() {
         try {
             await axios.delete(`/api/alerts/${deleteId}`);
             fetchData();
-            success('Alert deleted successfully');
+            success(t('alertDeleted'));
         } catch (error) {
             console.error('Failed to delete alert', error);
-            toastError('Failed to delete alert');
+            toastError(t('failedToDeleteAlert'));
         }
     };
 
@@ -164,7 +164,7 @@ export default function Alerts() {
                             value={config.url || ''}
                             onChange={e => setConfig({ ...config, url: e.target.value })}
                             className={inputClass}
-                            placeholder="https://..."
+                            placeholder={t('webhookURLPlaceholder')}
                         />
                     </div>
                 );
@@ -178,7 +178,7 @@ export default function Alerts() {
                                 value={config.url || ''}
                                 onChange={e => setConfig({ ...config, url: e.target.value })}
                                 className={inputClass}
-                                placeholder="https://oapi.dingtalk.com/robot/send?access_token=..."
+                                placeholder={t('dingtalkPlaceholder')}
                             />
                         </div>
                         <div>
@@ -188,7 +188,7 @@ export default function Alerts() {
                                 value={config.secret || ''}
                                 onChange={e => setConfig({ ...config, secret: e.target.value })}
                                 className={inputClass}
-                                placeholder="SEC..."
+                                placeholder={t('secretPlaceholder')}
                             />
                         </div>
                     </div>
@@ -253,7 +253,7 @@ export default function Alerts() {
                                     value={config.to_addr || ''}
                                     onChange={e => setConfig({ ...config, to_addr: e.target.value })}
                                     className={inputClass}
-                                    placeholder="user@example.com"
+                                    placeholder={t('emailPlaceholder')}
                                 />
                             </div>
                         </div>
@@ -473,9 +473,9 @@ export default function Alerts() {
                 isOpen={isConfirmOpen}
                 onClose={() => setIsConfirmOpen(false)}
                 onConfirm={confirmDelete}
-                title="Delete Alert"
+                title={t('deleteAlertTitle')}
                 message={t('areYouSureYouWantToDeleteThisAlert')}
-                confirmText="Delete"
+                confirmText={t('delete')}
                 type="danger"
             />
         </div>

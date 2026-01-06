@@ -248,11 +248,11 @@ const Rules: React.FC = () => {
                     <table className="w-full text-left">
                         <thead className="bg-slate-50 text-slate-500 text-xs uppercase font-medium">
                             <tr>
-                                <th className="px-6 py-4">Rule ID</th>
-                                <th className="px-6 py-4">Severity</th>
-                                <th className="px-6 py-4">Source</th>
-                                <th className="px-6 py-4">Status</th>
-                                <th className="px-6 py-4 text-right">Actions</th>
+                                <th className="px-6 py-4">{t('ruleID')}</th>
+                                <th className="px-6 py-4">{t('severity')}</th>
+                                <th className="px-6 py-4">{t('source')}</th>
+                                <th className="px-6 py-4">{t('status')}</th>
+                                <th className="px-6 py-4 text-right">{t('actions')}</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -362,23 +362,23 @@ const Rules: React.FC = () => {
             <Modal
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
-                title={editingRule ? 'Edit Rule' : 'Create New Rule'}
+                title={editingRule ? t('editRule') : t('newRule')}
             >
                 <div className="space-y-4">
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Rule ID</label>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">{t('ruleID')}</label>
                         <input
                             type="text"
                             disabled={!!editingRule}
                             value={formData.id}
                             onChange={e => setFormData({ ...formData, id: e.target.value })}
                             className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 disabled:bg-slate-100"
-                            placeholder="e.g., aws-access-key"
+                            placeholder={t('nameExamplePlaceholder')}
                         />
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">{t('description')}</label>
                         <input
                             type="text"
                             value={formData.description}
@@ -388,31 +388,31 @@ const Rules: React.FC = () => {
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium text-slate-700 mb-1">Regex Pattern</label>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">{t('regex')}</label>
                         <textarea
                             value={formData.regex}
                             onChange={e => setFormData({ ...formData, regex: e.target.value })}
                             className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 font-mono text-sm h-24"
-                            placeholder="Regex pattern..."
+                            placeholder={t('regexPlaceholder')}
                         />
                     </div>
 
                     {/* Regex Tester */}
                     <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-3">
-                        <h3 className="text-sm font-medium text-slate-700">Regex Tester</h3>
+                        <h3 className="text-sm font-medium text-slate-700">{t('testRegex')}</h3>
                         <div className="flex space-x-2">
                             <input
                                 type="text"
                                 value={testString}
                                 onChange={e => setTestString(e.target.value)}
-                                placeholder="Enter text to test..."
+                                placeholder={t('testStringPlaceholder')}
                                 className="flex-1 px-3 py-2 rounded-lg border border-slate-200 text-sm focus:outline-none focus:border-indigo-500"
                             />
                             <button
                                 onClick={testRegex}
                                 className="px-3 py-2 bg-slate-200 text-slate-700 rounded-lg text-sm hover:bg-slate-300 transition-colors"
                             >
-                                Test
+                                {t('test')}
                             </button>
                         </div>
                         {testResult && (
@@ -424,7 +424,7 @@ const Rules: React.FC = () => {
 
                     <div className="grid grid-cols-2 gap-4">
                         <div>
-                            <label className="block text-sm font-medium text-slate-700 mb-1">Keywords (comma separated)</label>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">{t('keywordsHint')}</label>
                             <input
                                 type="text"
                                 value={formData.keywords?.join(', ')}
@@ -433,16 +433,16 @@ const Rules: React.FC = () => {
                             />
                         </div>
                         <div>
-                            <label className="block text-sm font-medium text-slate-700 mb-1">Severity</label>
+                            <label className="block text-sm font-medium text-slate-700 mb-1">{t('severity')}</label>
                             <select
                                 value={formData.severity}
                                 onChange={e => setFormData({ ...formData, severity: e.target.value as any })}
                                 className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
                             >
-                                <option value="low">Low</option>
-                                <option value="medium">Medium</option>
-                                <option value="high">High</option>
-                                <option value="critical">Critical</option>
+                                <option value="low">{t('low')}</option>
+                                <option value="medium">{t('medium')}</option>
+                                <option value="high">{t('high')}</option>
+                                <option value="critical">{t('critical')}</option>
                             </select>
 
                         </div>
@@ -457,7 +457,7 @@ const Rules: React.FC = () => {
                             className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                         />
                         <label htmlFor="save_context" className="text-sm font-medium text-slate-700">
-                            Save Context (Capture surrounding 100 characters)
+                            {t('saveContext')}
                         </label>
                     </div>
 
@@ -466,14 +466,14 @@ const Rules: React.FC = () => {
                             onClick={() => setIsModalOpen(false)}
                             className="px-4 py-2 text-slate-600 hover:bg-slate-50 rounded-lg transition-colors"
                         >
-                            Cancel
+                            {t('cancel')}
                         </button>
                         <button
                             onClick={handleSave}
                             className="flex items-center space-x-2 px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-colors"
                         >
                             <Save className="w-4 h-4" />
-                            <span>Save Rule</span>
+                            <span>{t('save')}</span>
                         </button>
                     </div>
                 </div>
@@ -483,9 +483,9 @@ const Rules: React.FC = () => {
                 isOpen={isConfirmOpen}
                 onClose={() => setIsConfirmOpen(false)}
                 onConfirm={confirmDelete}
-                title="Delete Rule"
+                title={t('deleteRuleTitle')}
                 message={t('areYouSureYouWantToDeleteThisRule')}
-                confirmText="Delete"
+                confirmText={t('delete')}
                 type="danger"
             />
         </div >

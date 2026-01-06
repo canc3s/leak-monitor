@@ -397,7 +397,7 @@ const Settings: React.FC = () => {
                                 <h3 className="text-sm font-medium text-slate-700">{t('addNewToken')}</h3>
                                 <input
                                     type="text"
-                                    placeholder="ghp_..."
+                                    placeholder={t('ghTokenPlaceholder')}
                                     value={newToken}
                                     onChange={e => setNewToken(e.target.value)}
                                     className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-slate-500/20 focus:border-slate-500 transition-all"
@@ -440,7 +440,7 @@ const Settings: React.FC = () => {
                                             type="text"
                                             value={glSettings.url}
                                             onChange={e => setGlSettings({ ...glSettings, url: e.target.value })}
-                                            placeholder="https://gitlab.com"
+                                            placeholder={t('gitlabInstancePlaceholder')}
                                             className="flex-1 px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
                                         />
                                         <button
@@ -481,14 +481,14 @@ const Settings: React.FC = () => {
                                     <div className="space-y-3">
                                         <input
                                             type="text"
-                                            placeholder="glpat-..."
+                                            placeholder={t('glpatPlaceholder')}
                                             value={newGlToken}
                                             onChange={e => setNewGlToken(e.target.value)}
                                             className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
                                         />
                                         <input
                                             type="text"
-                                            placeholder="Description"
+                                            placeholder={t('descriptionExample')}
                                             value={newGlDesc}
                                             onChange={e => setNewGlDesc(e.target.value)}
                                             className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 transition-all"
@@ -542,7 +542,7 @@ const Settings: React.FC = () => {
                                     <label className="block text-sm font-medium text-slate-700 mb-1">{t('phoneNumber')}</label>
                                     <input
                                         type="text"
-                                        placeholder="+1234567890"
+                                        placeholder={t('phonePlaceholder')}
                                         value={tgPhone}
                                         onChange={e => setTgPhone(e.target.value)}
                                         className="w-full px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all"

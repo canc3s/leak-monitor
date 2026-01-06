@@ -195,13 +195,13 @@ const CredentialVerificationModal: React.FC<CredentialVerificationModalProps> = 
         <Modal isOpen={isOpen} onClose={onClose} title={title} maxWidth="max-w-xl">
             <div className="space-y-4">
                 <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('selectValidator') || 'Select Validator'}</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('selectValidator')}</label>
                     <select
                         className="w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm p-2 border"
                         value={validatorId}
                         onChange={(e) => setValidatorId(e.target.value)}
                     >
-                        <option value="">{t('selectValidator') || 'Select Validator'}</option>
+                        <option value="">{t('selectValidator')}</option>
                         {availableValidators.map(v => (
                             <option key={v.id} value={v.id}>{v.name}</option>
                         ))}
@@ -210,27 +210,27 @@ const CredentialVerificationModal: React.FC<CredentialVerificationModalProps> = 
 
                 <div>
                     <label className="block text-sm font-medium text-gray-700 mb-1">
-                        {t('stripCharacters') || 'Strip Characters'}
-                        <span className="text-gray-400 font-normal ml-2 text-xs">(e.g. quotes <code>'"</code> to remove from start/end)</span>
+                        {t('stripCharacters')}
+                        <span className="text-gray-400 font-normal ml-2 text-xs">({t('stripPlaceholder')})</span>
                     </label>
                     <input
                         type="text"
                         className="w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm p-2 border font-mono"
                         value={stripChars}
                         onChange={(e) => setStripChars(e.target.value)}
-                        placeholder="e.g. '&quot;"
+                        placeholder={t('stripPlaceholder')}
                     />
                 </div>
 
                 {!isBulk && (
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">{t('credentialSecret') || 'Credential Secret'}</label>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">{t('credentialSecret')}</label>
                         <textarea
                             className="w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm font-mono h-24 p-2 border"
                             value={secret}
                             onChange={(e) => setSecret(e.target.value)}
                         />
-                    </div>
+                    </div> 
                 )}
 
                 {isBulk && (
@@ -238,9 +238,9 @@ const CredentialVerificationModal: React.FC<CredentialVerificationModalProps> = 
                         <table className="min-w-full divide-y divide-gray-200">
                             <thead className="bg-gray-50 sticky top-0">
                                 <tr>
-                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
-                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Secret (Preview)</th>
-                                    <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Status</th>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">{t('idLabel')}</th>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">{t('secretPreview')}</th>
+                                    <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">{t('statusLabel')}</th>
                                 </tr>
                             </thead>
                             <tbody className="bg-white divide-y divide-gray-200">
@@ -253,10 +253,10 @@ const CredentialVerificationModal: React.FC<CredentialVerificationModalProps> = 
                                                 {displaySecret}
                                             </td>
                                             <td className="px-4 py-2 text-right">
-                                                {item.status === 'pending' && <span className="text-gray-400 text-xs">Pending</span>}
-                                                {item.status === 'verifying' && <span className="text-indigo-600 text-xs animate-pulse">Verifying...</span>}
-                                                {item.status === 'valid' && <span className="text-green-600 text-xs font-bold flex items-center justify-end gap-1"><Check className="w-3 h-3" /> Valid</span>}
-                                                {item.status === 'invalid' && <span className="text-red-600 text-xs flex items-center justify-end gap-1" title={item.error}><ShieldCheck className="w-3 h-3" /> Invalid</span>}
+                                                {item.status === 'pending' && <span className="text-gray-400 text-xs">{t('pending')}</span>}
+                                                {item.status === 'verifying' && <span className="text-indigo-600 text-xs animate-pulse">{t('verifying')}</span>}
+                                                {item.status === 'valid' && <span className="text-green-600 text-xs font-bold flex items-center justify-end gap-1"><Check className="w-3 h-3" /> {t('valid')}</span>}
+                                                {item.status === 'invalid' && <span className="text-red-600 text-xs flex items-center justify-end gap-1" title={item.error}><ShieldCheck className="w-3 h-3" /> {t('invalid')}</span>} 
                                             </td>
                                         </tr>
                                     )
@@ -277,21 +277,21 @@ const CredentialVerificationModal: React.FC<CredentialVerificationModalProps> = 
                     <div className={`p-4 rounded-md ${singleResult.is_valid ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}>
                         <p className="font-medium flex items-center gap-2">
                             {singleResult.is_valid ? <Check className="w-4 h-4" /> : <ShieldCheck className="w-4 h-4" />}
-                            {singleResult.is_valid ? 'Valid Credential' : 'Invalid Credential'}
+                            {singleResult.is_valid ? t('validCredential') : t('invalidCredential')}
                         </p>
-                        {singleResult.identity && <p className="text-sm mt-1">Identity: {singleResult.identity}</p>}
+                        {singleResult.identity && <p className="text-sm mt-1">{t('identityLabel')}: {singleResult.identity}</p>}
                         {!singleResult.is_valid && singleResult.raw_response && (
                             <p className="text-xs mt-1 font-mono">{singleResult.raw_response}</p>
                         )}
                     </div>
-                )}
+                )} 
 
                 {/* Results Display for Bulk */}
                 {isBulk && bulkResult && (
                     <div className={`p-4 rounded-md ${bulkResult.valid > 0 ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}>
                         <div>
-                            <p className="font-medium">Bulk Verification Complete</p>
-                            <p>Valid: {bulkResult.valid} / {bulkResult.total}</p>
+                            <p className="font-medium">{t('bulkVerificationComplete')}</p>
+                            <p>{format('bulkVerificationResult', { valid: bulkResult.valid, total: bulkResult.total })}</p>
                         </div>
                     </div>
                 )}
