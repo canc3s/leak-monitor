@@ -1,0 +1,320 @@
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+import { useI18n } from '../i18n/I18nContext';
+import { useToast } from './ui/Toast'; // Adjust path if necessary
+import Modal from './ui/Modal';
+import { Check, ShieldCheck } from 'lucide-react';
+
+interface Finding {
+    id: number;
+    rule_id: string;
+    description: string;
+    severity: string;
+    match: string;
+    // ... add other fields if used
+}
+
+interface CredentialVerificationModalProps {
+    isOpen: boolean;
+    onClose: () => void;
+    // detailed items from findings
+    findings?: Finding[];
+    // OR optional initial values for manual mode
+    initialValidatorId?: string;
+    initialSecret?: string;
+}
+
+const CredentialVerificationModal: React.FC<CredentialVerificationModalProps> = ({
+    isOpen,
+    onClose,
+    findings = [],
+    initialValidatorId = '',
+    initialSecret = ''
+}) => {
+    const { t } = useI18n();
+    const format = (key: string, vars?: Record<string, any>) => {
+        const raw = t(key);
+        if (!vars) return raw;
+        return raw.replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+    };
+    const { success, error: toastError } = useToast();
+
+    const [availableValidators, setAvailableValidators] = useState<any[]>([]);
+
+    // Core State
+    const [validatorId, setValidatorId] = useState(initialValidatorId);
+    const [secret, setSecret] = useState(initialSecret);
+    const [stripChars, setStripChars] = useState('');
+    const [isVerifying, setIsVerifying] = useState(false);
+
+    // Results
+    const [singleResult, setSingleResult] = useState<any>(null);
+
+    // Bulk State
+    const [bulkItems, setBulkItems] = useState<{ id: number; secret: string; status: 'pending' | 'verifying' | 'valid' | 'invalid'; error?: string }[]>([]);
+    const [bulkProgress, setBulkProgress] = useState(0);
+    const [bulkResult, setBulkResult] = useState<any>(null);
+
+    // Initial Data Loading
+    useEffect(() => {
+        if (isOpen) {
+            axios.get('/api/validators/list').then(res => setAvailableValidators(res.data)).catch(console.error);
+        }
+    }, [isOpen]);
+
+    // Reset or Initialize when opening
+    useEffect(() => {
+        if (!isOpen) return;
+
+        // Reset
+        setSingleResult(null);
+        setBulkResult(null);
+        setBulkProgress(0);
+        setIsVerifying(false);
+        setStripChars('');
+
+        if (findings.length > 0) {
+            // Finding Mode
+            if (findings.length === 1) {
+                // Single Finding
+                setSecret(findings[0].match);
+                // Auto-select validator
+                const rule = findings[0].rule_id.toLowerCase();
+                const match = availableValidators.find(v => rule.includes(v.id.split('-')[0]));
+                setValidatorId(match ? match.id : (availableValidators[0]?.id || ''));
+                setBulkItems([]);
+            } else {
+                // Bulk Findings
+                setValidatorId(availableValidators[0]?.id || '');
+                const items = findings.map(f => ({
+                    id: f.id,
+                    secret: f.match,
+                    status: 'pending' as const
+                }));
+                setBulkItems(items);
+                setSecret(''); // clear single secret
+            }
+        } else {
+            // Manual Mode
+            setSecret(initialSecret);
+            setValidatorId(initialValidatorId || (availableValidators[0]?.id || ''));
+            setBulkItems([]);
+        }
+    }, [isOpen, findings, initialSecret, initialValidatorId, availableValidators]); // Dependency on availableValidators so it picks up the list if loaded fast
+
+    // Need to handle when availableValidators loads LATER than isOpen
+    useEffect(() => {
+        if (isOpen && !validatorId && availableValidators.length > 0) {
+            if (findings.length === 1) {
+                const rule = findings[0].rule_id.toLowerCase();
+                const match = availableValidators.find(v => rule.includes(v.id.split('-')[0]));
+                setValidatorId(match ? match.id : availableValidators[0].id);
+            } else if (!validatorId) {
+                setValidatorId(availableValidators[0].id);
+            }
+        }
+    }, [availableValidators, isOpen]);
+
+
+    const strip = (s: string) => {
+        if (!stripChars) return s;
+        let start = 0;
+        let end = s.length;
+        while (start < end && stripChars.includes(s[start])) start++;
+        while (end > start && stripChars.includes(s[end - 1])) end--;
+        return s.substring(start, end);
+    };
+
+    const handleRunVerify = async () => {
+        setIsVerifying(true);
+        try {
+            if (bulkItems.length > 0) {
+                // Bulk Verify
+                let validCount = 0;
+                setBulkProgress(0);
+                const newItems = [...bulkItems];
+
+                for (let i = 0; i < newItems.length; i++) {
+                    const item = newItems[i];
+                    newItems[i] = { ...item, status: 'verifying' };
+                    setBulkItems([...newItems]);
+
+                    const secretToTest = strip(item.secret);
+
+                    try {
+                        const res = await axios.post('/api/validators/verify', {
+                            validator_id: validatorId,
+                            secret: secretToTest,
+                            finding_id: item.id
+                        });
+
+                        if (res.data.is_valid) {
+                            validCount++;
+                            newItems[i] = { ...item, status: 'valid' };
+                        } else {
+                            newItems[i] = { ...item, status: 'invalid', error: res.data.raw_response };
+                        }
+                    } catch (e: any) {
+                        newItems[i] = { ...item, status: 'invalid', error: e.message };
+                    }
+                    setBulkItems([...newItems]);
+                    setBulkProgress(i + 1);
+                }
+
+                setBulkResult({ total: bulkItems.length, valid: validCount });
+                if (validCount > 0) success(format('bulkVerificationComplete', { count: validCount, total: bulkItems.length }) || `Bulk Verification: ${validCount} valid`);
+
+            } else {
+                // Single Verify (Manual or Finding)
+                const secretToTest = strip(secret);
+                const findingId = (findings.length === 1) ? findings[0].id : null;
+
+                const res = await axios.post('/api/validators/verify', {
+                    validator_id: validatorId,
+                    secret: secretToTest,
+                    finding_id: findingId
+                });
+                setSingleResult(res.data);
+                if (res.data.is_valid) success(t('verificationSuccess') || 'Verified Successfully');
+                else toastError(t('verificationFailed') || 'Verification Failed');
+            }
+        } catch (e) {
+            toastError(t('verificationError') || 'Error during verification');
+        } finally {
+            setIsVerifying(false);
+        }
+    };
+
+    // Derived title
+    const isBulk = bulkItems.length > 0;
+    const title = isBulk
+        ? (t('bulkVerify') || 'Bulk Verify')
+        : (t('verifyCredential') || 'Verify Credential');
+
+    return (
+        <Modal isOpen={isOpen} onClose={onClose} title={title} maxWidth="max-w-xl">
+            <div className="space-y-4">
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">{t('selectValidator') || 'Select Validator'}</label>
+                    <select
+                        className="w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm p-2 border"
+                        value={validatorId}
+                        onChange={(e) => setValidatorId(e.target.value)}
+                    >
+                        <option value="">{t('selectValidator') || 'Select Validator'}</option>
+                        {availableValidators.map(v => (
+                            <option key={v.id} value={v.id}>{v.name}</option>
+                        ))}
+                    </select>
+                </div>
+
+                <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">
+                        {t('stripCharacters') || 'Strip Characters'}
+                        <span className="text-gray-400 font-normal ml-2 text-xs">(e.g. quotes <code>'"</code> to remove from start/end)</span>
+                    </label>
+                    <input
+                        type="text"
+                        className="w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm p-2 border font-mono"
+                        value={stripChars}
+                        onChange={(e) => setStripChars(e.target.value)}
+                        placeholder="e.g. '&quot;"
+                    />
+                </div>
+
+                {!isBulk && (
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-1">{t('credentialSecret') || 'Credential Secret'}</label>
+                        <textarea
+                            className="w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm font-mono h-24 p-2 border"
+                            value={secret}
+                            onChange={(e) => setSecret(e.target.value)}
+                        />
+                    </div>
+                )}
+
+                {isBulk && (
+                    <div className="border border-gray-200 rounded-lg overflow-hidden max-h-[300px] overflow-y-auto">
+                        <table className="min-w-full divide-y divide-gray-200">
+                            <thead className="bg-gray-50 sticky top-0">
+                                <tr>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">ID</th>
+                                    <th className="px-4 py-2 text-left text-xs font-medium text-gray-500 uppercase">Secret (Preview)</th>
+                                    <th className="px-4 py-2 text-right text-xs font-medium text-gray-500 uppercase">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody className="bg-white divide-y divide-gray-200">
+                                {bulkItems.map(item => {
+                                    const displaySecret = strip(item.secret);
+                                    return (
+                                        <tr key={item.id}>
+                                            <td className="px-4 py-2 text-xs font-mono text-gray-500">{item.id}</td>
+                                            <td className="px-4 py-2 text-xs font-mono text-gray-700 truncate max-w-[200px]" title={displaySecret}>
+                                                {displaySecret}
+                                            </td>
+                                            <td className="px-4 py-2 text-right">
+                                                {item.status === 'pending' && <span className="text-gray-400 text-xs">Pending</span>}
+                                                {item.status === 'verifying' && <span className="text-indigo-600 text-xs animate-pulse">Verifying...</span>}
+                                                {item.status === 'valid' && <span className="text-green-600 text-xs font-bold flex items-center justify-end gap-1"><Check className="w-3 h-3" /> Valid</span>}
+                                                {item.status === 'invalid' && <span className="text-red-600 text-xs flex items-center justify-end gap-1" title={item.error}><ShieldCheck className="w-3 h-3" /> Invalid</span>}
+                                            </td>
+                                        </tr>
+                                    )
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
+
+                {isBulk && bulkProgress > 0 && bulkProgress < bulkItems.length && (
+                    <div className="w-full bg-gray-200 rounded-full h-2.5">
+                        <div className="bg-indigo-600 h-2.5 rounded-full" style={{ width: `${(bulkProgress / bulkItems.length) * 100}%` }}></div>
+                    </div>
+                )}
+
+                {/* Results Display for Single Item */}
+                {!isBulk && singleResult && (
+                    <div className={`p-4 rounded-md ${singleResult.is_valid ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}>
+                        <p className="font-medium flex items-center gap-2">
+                            {singleResult.is_valid ? <Check className="w-4 h-4" /> : <ShieldCheck className="w-4 h-4" />}
+                            {singleResult.is_valid ? 'Valid Credential' : 'Invalid Credential'}
+                        </p>
+                        {singleResult.identity && <p className="text-sm mt-1">Identity: {singleResult.identity}</p>}
+                        {!singleResult.is_valid && singleResult.raw_response && (
+                            <p className="text-xs mt-1 font-mono">{singleResult.raw_response}</p>
+                        )}
+                    </div>
+                )}
+
+                {/* Results Display for Bulk */}
+                {isBulk && bulkResult && (
+                    <div className={`p-4 rounded-md ${bulkResult.valid > 0 ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}>
+                        <div>
+                            <p className="font-medium">Bulk Verification Complete</p>
+                            <p>Valid: {bulkResult.valid} / {bulkResult.total}</p>
+                        </div>
+                    </div>
+                )}
+
+                <div className="flex justify-end gap-3 mt-6">
+                    <button
+                        onClick={onClose}
+                        className="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
+                    >
+                        {t('cancel')}
+                    </button>
+                    <button
+                        onClick={handleRunVerify}
+                        disabled={isVerifying || !validatorId}
+                        className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50"
+                    >
+                        {isVerifying && <div className="animate-spin mr-2 h-4 w-4 border-2 border-white border-t-transparent rounded-full" />}
+                        {t('verify') || 'Verify'}
+                    </button>
+                </div>
+            </div>
+        </Modal>
+    );
+};
+
+export default CredentialVerificationModal;

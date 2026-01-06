@@ -5,6 +5,7 @@ import { useI18n } from '../i18n/I18nContext';
 import { useToast } from '../components/ui/Toast';
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
+import CredentialVerificationModal from '../components/CredentialVerificationModal';
 
 interface Finding {
     id: number;
@@ -69,70 +70,24 @@ const Findings: React.FC = () => {
 
     // Verification State
     const [isVerifyOpen, setIsVerifyOpen] = useState(false);
-    const [verifySecret, setVerifySecret] = useState('');
-    const [verifyValidatorId, setVerifyValidatorId] = useState('');
-    const [isVerifying, setIsVerifying] = useState(false);
-    const [verificationResult, setVerificationResult] = useState<any>(null);
-    const [findingToVerify, setFindingToVerify] = useState<number | null>(null);
-    const [availableValidators, setAvailableValidators] = useState<any[]>([]);
-
-    useEffect(() => {
-        axios.get('/api/validators/list').then(res => setAvailableValidators(res.data)).catch(console.error);
-    }, []);
+    const [findingsToVerify, setFindingsToVerify] = useState<Finding[]>([]);
 
     const openVerifyModal = (finding?: Finding) => {
         if (finding) {
-            setFindingToVerify(finding.id);
-            setVerifySecret(finding.match);
-            const rule = finding.rule_id.toLowerCase();
-            const match = availableValidators.find(v => rule.includes(v.id.split('-')[0]));
-            if (match) setVerifyValidatorId(match.id);
-            else setVerifyValidatorId(availableValidators[0]?.id || '');
+            setFindingsToVerify([finding]);
         } else {
-            setFindingToVerify(null);
-            setVerifyValidatorId(availableValidators[0]?.id || '');
+            // Bulk prepare
+            const items = findings.filter(f => selectedFindings.has(f.id));
+            setFindingsToVerify(items);
         }
-        setVerificationResult(null);
         setIsVerifyOpen(true);
     };
 
-    const handleRunVerify = async () => {
-        setIsVerifying(true);
-        try {
-            if (findingToVerify) {
-                const res = await axios.post('/api/validators/verify', {
-                    validator_id: verifyValidatorId,
-                    secret: verifySecret,
-                    finding_id: findingToVerify
-                });
-                setVerificationResult(res.data);
-                if (res.data.is_valid) success(t('verificationSuccess') || 'Verified Successfully');
-                else toastError(t('verificationFailed') || 'Verification Failed');
-            } else {
-                if (selectedFindings.size === 0) return;
-                const toVerify = findings.filter(f => selectedFindings.has(f.id));
-                let validCount = 0;
-                const results = [];
-                for (const f of toVerify) {
-                    try {
-                        const res = await axios.post('/api/validators/verify', {
-                            validator_id: verifyValidatorId,
-                            secret: f.match,
-                            finding_id: f.id
-                        });
-                        if (res.data.is_valid) validCount++;
-                        results.push({ id: f.id, res: res.data });
-                    } catch (e) { console.error(e); }
-                }
-                setVerificationResult({ bulk: true, total: toVerify.length, valid: validCount });
-                success(format('bulkVerificationComplete', { count: validCount, total: toVerify.length }) || `Bulk Verification: ${validCount} valid`);
-            }
-        } catch (e) {
-            toastError(t('verificationError') || 'Error during verification');
-        } finally {
-            setIsVerifying(false);
-        }
-    };
+
+
+
+
+
 
     const fetchFindings = React.useCallback(async () => {
         setLoading(true);
@@ -708,84 +663,11 @@ const Findings: React.FC = () => {
                 )}
             </Modal>
 
-            <Modal
+            <CredentialVerificationModal
                 isOpen={isVerifyOpen}
                 onClose={() => setIsVerifyOpen(false)}
-                title={findingToVerify ? (t('verifyCredential') || 'Verify Credential') : (t('bulkVerify') || 'Bulk Verify')}
-                maxWidth="max-w-xl"
-            >
-                <div className="space-y-4">
-                    <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">{t('selectValidator') || 'Select Validator'}</label>
-                        <select
-                            className="w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm p-2 border"
-                            value={verifyValidatorId}
-                            onChange={(e) => setVerifyValidatorId(e.target.value)}
-                        >
-                            <option value="">{t('selectValidator') || 'Select Validator'}</option>
-                            {availableValidators.map(v => (
-                                <option key={v.id} value={v.id}>{v.name}</option>
-                            ))}
-                        </select>
-                    </div>
-
-                    {findingToVerify && (
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">{t('credentialSecret') || 'Credential Secret'}</label>
-                            <textarea
-                                className="w-full border-gray-300 rounded-md shadow-sm focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm font-mono h-24 p-2 border"
-                                value={verifySecret}
-                                onChange={(e) => setVerifySecret(e.target.value)}
-                            />
-                        </div>
-                    )}
-
-                    {!findingToVerify && (
-                        <p className="text-sm text-gray-500">
-                            {format('verifySelectedCount', { n: selectedFindings.size }) || `Ready to verify ${selectedFindings.size} items.`}
-                        </p>
-                    )}
-
-                    {verificationResult && (
-                        <div className={`p-4 rounded-md ${verificationResult.is_valid || (verificationResult.bulk && verificationResult.valid > 0) ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}>
-                            {verificationResult.bulk ? (
-                                <div>
-                                    <p className="font-medium">Bulk Verification Complete</p>
-                                    <p>Valid: {verificationResult.valid} / {verificationResult.total}</p>
-                                </div>
-                            ) : (
-                                <div>
-                                    <p className="font-medium flex items-center gap-2">
-                                        {verificationResult.is_valid ? <Check className="w-4 h-4" /> : <ShieldCheck className="w-4 h-4" />}
-                                        {verificationResult.is_valid ? 'Valid Credential' : 'Invalid Credential'}
-                                    </p>
-                                    {verificationResult.identity && <p className="text-sm mt-1">Identity: {verificationResult.identity}</p>}
-                                    {!verificationResult.is_valid && verificationResult.raw_response && (
-                                        <p className="text-xs mt-1 font-mono">{verificationResult.raw_response}</p>
-                                    )}
-                                </div>
-                            )}
-                        </div>
-                    )}
-
-                    <div className="flex justify-end gap-3 mt-6">
-                        <button
-                            onClick={() => setIsVerifyOpen(false)}
-                            className="px-4 py-2 border border-gray-300 rounded-md shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50"
-                        >
-                            {t('cancel')}
-                        </button>
-                        <button
-                            onClick={handleRunVerify}
-                            disabled={isVerifying || !verifyValidatorId}
-                            className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50"
-                        >
-                            {isVerifying && <div className="animate-spin mr-2 h-4 w-4 border-2 border-white border-t-transparent rounded-full" />}
-                            {t('verify') || 'Verify'}
-                        </button>
-                    </div>
-                </div>
-            </Modal>
+                findings={findingsToVerify}
+            />
 
             <ConfirmDialog
                 isOpen={isDeleteOpen}
