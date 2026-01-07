@@ -1,35 +1,39 @@
 import asyncio
 import time
+import requests
 from typing import List, Dict, Any
 from github import Github, GithubException, BadCredentialsException
 from app.monitors.base import BaseMonitor
 from app.engine.matcher import RuleMatcher
+from app.core.config import settings
+
 
 class GitHubMonitor(BaseMonitor):
+    """GitHub Secret Scanner with optimized token rotation and caching."""
+    
+    # Class-level constants
+    CODE_SEARCH_LIMIT = 30
+    ISSUE_SEARCH_LIMIT = 20
+    COMMIT_SEARCH_LIMIT = 20
+    GIST_LIMIT = 30
+    RATE_LIMIT_THRESHOLD = 100
+    
     def __init__(self, config: Dict[str, Any], matcher: RuleMatcher):
         super().__init__(config)
         self.matcher = matcher
-        self.client = None # Will be initialized per request/token
+        self.client = None
         self.tokens = []
         self.current_token_index = 0
-        self.keywords = config.get("keywords", ["password", "secret", "key", "token"])
-        self.interval = config.get("interval", 60)
-        self.keywords = config.get("keywords", ["password", "secret", "key", "token"])
-        from app.core.config import settings
-        self.interval = config.get("interval", settings.MONITOR_INTERVAL_GITHUB)
-        # self.findings = [] # Removed in-memory storage
         
-        # Scanning Options
+        # Configuration
+        self.keywords = config.get("keywords", ["password", "secret", "key", "token"])
+        self.interval = config.get("interval", settings.MONITOR_INTERVAL_GITHUB)
         self.repos = config.get("repos", [])
         self.orgs = config.get("orgs", [])
         self.include_forks = config.get("include_forks", False)
         self.exclude_repos = config.get("exclude_repos", [])
-        
-        # Comment Scanning
         self.include_issue_comments = config.get("include_issue_comments", False)
         self.include_pr_comments = config.get("include_pr_comments", False)
-        
-        # Wiki
         self.include_wikis = config.get("include_wikis", False)
 
     async def start(self):
@@ -67,6 +71,35 @@ class GitHubMonitor(BaseMonitor):
             return
         self.current_token_index = (self.current_token_index + 1) % len(self.tokens)
         print(f"Rotating GitHub Token to index {self.current_token_index}")
+        self.client = self._get_client()
+
+    async def _check_and_rotate_if_low(self):
+        """Proactively check rate limit, sync to DB, and rotate token if remaining < threshold."""
+        if not self.tokens or not self.client:
+            return
+        
+        try:
+            rate_limit = self.client.get_rate_limit()
+            remaining = rate_limit.search.remaining
+            reset_time = rate_limit.search.reset
+            
+            # Sync rate limit info to DB
+            current_token = self.tokens[self.current_token_index]
+            from app.db.session import AsyncSessionLocal
+            from app.db import crud_config
+            async with AsyncSessionLocal() as session:
+                await crud_config.update_github_token_rate_limit(
+                    session, current_token, remaining, int(reset_time.timestamp())
+                )
+            
+            # Rotate if remaining < threshold
+            if remaining < self.RATE_LIMIT_THRESHOLD:
+                print(f"Rate limit low ({remaining} remaining). Rotating token proactively.")
+                self._rotate_token()
+            else:
+                print(f"Rate limit OK: {remaining} remaining, resets at {reset_time}")
+        except Exception as e:
+            print(f"Failed to check rate limit: {e}")
 
     async def stop(self):
         self.running = False
@@ -100,6 +133,12 @@ class GitHubMonitor(BaseMonitor):
     async def process(self):
         await self._refresh_tokens()
         self.client = self._get_client()
+        
+        # Proactively check rate limit and rotate if low (also syncs to DB)
+        await self._check_and_rotate_if_low()
+        
+        # Cleanup expired URL cache entries periodically
+        await self._cleanup_cache()
 
         # 1. Build Search Queries based on Scope
         # If no scope is defined, we default to global search (careful!)
@@ -123,15 +162,15 @@ class GitHubMonitor(BaseMonitor):
                 break
             
             for scope in scopes:
-                # --- Code Search ---
-                await self._search_code(keyword, scope)
+                # --- Parallel Search: Code + Issue + Commit ---
+                tasks = [self._search_code(keyword, scope)]
                 
-                # --- Issue/PR Comment Search ---
                 if self.include_issue_comments or self.include_pr_comments:
-                    await self._search_issues(keyword, scope)
+                    tasks.append(self._search_issues(keyword, scope))
                 
-                # --- Commit Search ---
-                await self._search_commits(keyword, scope)
+                tasks.append(self._search_commits(keyword, scope))
+                
+                await asyncio.gather(*tasks)
         
         # --- Gist Monitor (Global/Firehose) ---
         # Runs once per interval, not per keyword
@@ -165,21 +204,30 @@ class GitHubMonitor(BaseMonitor):
             print(f"GitHub Search Error: {e}")
 
     def _sync_search_code(self, query: str) -> List[Dict[str, Any]]:
+        """Synchronous code search - runs in thread pool."""
         results = []
         try:
-            from app.core.config import settings
-            import time
             time.sleep(settings.GITHUB_REQUEST_DELAY)
 
             code_results = self.client.search_code(query=query)
             count = 0 
             for item in code_results:
-                if count > 50: break
+                if count >= self.CODE_SEARCH_LIMIT:
+                    break
                 count += 1
                 
                 try:
-                    # decoding might fail
-                    content_file = item.decoded_content.decode('utf-8')
+                    # Use download_url for faster download (no extra API call)
+                    raw_url = getattr(item, 'download_url', None)
+                    if raw_url:
+                        resp = requests.get(raw_url, timeout=5)
+                        if resp.status_code == 200:
+                            content_file = resp.text
+                        else:
+                            continue
+                    else:
+                        content_file = item.decoded_content.decode('utf-8')
+                    
                     results.append({
                         "content": content_file,
                         "path": item.path,
@@ -278,45 +326,59 @@ class GitHubMonitor(BaseMonitor):
             self._handle_github_error(e)
         return results
 
+    async def _cleanup_cache(self):
+        """Periodically cleanup expired URL cache entries."""
+        try:
+            from app.db.session import AsyncSessionLocal
+            from app.db.crud_scan import cleanup_expired_cache
+            async with AsyncSessionLocal() as session:
+                await cleanup_expired_cache(session)
+        except Exception as e:
+            print(f"Failed to cleanup cache: {e}")
+
     def _monitor_gists(self):
-        # This is a sync function to be run in executor
-        # Fetch ONLY the first page of public gists to avoid blocking
+        """Fetch recent public gists and filter by keywords."""
         results = []
         try:
-            from app.core.config import settings
             import datetime
             
-            # Use last_check if available, else recent
             since = self.last_gist_check if hasattr(self, 'last_gist_check') else datetime.datetime.utcnow() - datetime.timedelta(minutes=10)
             self.last_gist_check = datetime.datetime.utcnow()
             
-            # Get only first page (30-100 items) to avoid blocking
             public_gists = self.client.get_gists(since=since)
-            first_page = public_gists.get_page(0)  # Only first page
+            first_page = public_gists.get_page(0)
             
-            for gist in first_page[:30]:  # Limit to 30 max
+            for gist in first_page[:self.GIST_LIMIT]:
                 try:
-                    # Skip if no files or description too short
                     gist_content = ""
                     for filename, file_obj in gist.files.items():
                         if file_obj.content:
-                             gist_content += f"\n--- File: {filename} ---\n{file_obj.content}"
+                            gist_content += f"\n--- File: {filename} ---\n{file_obj.content}"
                     
-                    if gist_content:
-                        description = gist.description or "No description"
-                        results.append({
-                            "content": f"{description}\n{gist_content}",
-                            "path": f"Gist {gist.id}",
-                            "html_url": gist.html_url,
-                            "obj": gist
-                        })
+                    if not gist_content:
+                        continue
+                    
+                    description = gist.description or ""
+                    full_content = f"{description}\n{gist_content}"
+                    
+                    # Keyword filtering: only include if any keyword matches
+                    content_lower = full_content.lower()
+                    if not any(kw.lower() in content_lower for kw in self.keywords):
+                        continue
+                    
+                    results.append({
+                        "content": full_content,
+                        "path": f"Gist {gist.id}",
+                        "html_url": gist.html_url,
+                        "obj": gist
+                    })
                 except Exception:
                     continue
                     
         except GithubException as e:
-             self._handle_github_error(e)
+            self._handle_github_error(e)
         except Exception as e:
-             print(f"Gist Monitor Error: {e}")
+            print(f"Gist Monitor Error: {e}")
              
         return results
 
@@ -327,40 +389,50 @@ class GitHubMonitor(BaseMonitor):
         print("Monitoring Gists...")
         try:
              loop = asyncio.get_event_loop()
-             # Run sync fetch
              results = await loop.run_in_executor(None, self._monitor_gists)
              await self._process_results(results, "gist")
         except Exception as e:
              print(f"Failed to process gists: {e}")
 
     async def _process_results(self, results: List[Dict[str, Any]], source_type: str):
+        """Process search results, checking DB cache and running matcher."""
+        from app.db.session import AsyncSessionLocal
+        from app.db.crud_scan import is_url_cached, cache_url
+        
         for item in results:
             try:
-                # Run Rule Matcher (CPU bound) in thread pool
+                url = item['html_url']
+                
+                # Check DB cache - skip if already processed
+                async with AsyncSessionLocal() as session:
+                    if await is_url_cached(session, url, source="github"):
+                        continue
+                
+                # Run Rule Matcher in thread pool
                 loop = asyncio.get_event_loop()
                 matches = await loop.run_in_executor(None, self.matcher.match, item['content'], item['path'])
                 
                 if matches:
                     await self._report_findings(item['obj'], matches, source_type, content=item['content'])
+                
+                # Cache URL in DB (24h TTL)
+                async with AsyncSessionLocal() as session:
+                    await cache_url(session, url, source="github", ttl_hours=24)
                     
             except Exception as e:
-                print(f"Failed to process result {item['html_url']}: {e}")
+                print(f"Failed to process result {item.get('html_url', 'unknown')}: {e}")
             
-            await asyncio.sleep(0.1)
+            await asyncio.sleep(0.05)  # Reduced sleep for faster processing
 
     def _handle_github_error(self, e: GithubException):
+        """Handle GitHub API errors with smart token rotation."""
         print(f"GitHub API Error: {e}")
-        if e.status == 401: # Bad Credentials
-             print("Bad Credentials - Token invalid")
-             raise e
-        if e.status == 403:
-            print("Rate limit exceeded, sleeping...")
-            # Simple backoff, ideally check headers
+        if e.status == 401:
+            print("Bad Credentials - Token invalid")
+            raise e
+        elif e.status == 403:
             print("Rate limit exceeded, rotating token...")
             self._rotate_token()
-            self.client = self._get_client()
-            # time.sleep(60) # Don't sleep, just retry with new token in next loop iteration or let the loop continue
-
 
 
     async def _report_findings(self, item, matches, source_type, content: str = ""):

@@ -41,3 +41,52 @@ async def search_scan_history(session: AsyncSession, query: str, limit: int = 10
     ).order_by(ScanHistoryModel.timestamp.desc()).limit(limit)
     result = await session.execute(stmt)
     return result.scalars().all()
+
+# --- Scan Cache (URL Deduplication) ---
+import hashlib
+from datetime import datetime, timedelta
+from app.models.scan_cache import ScanCacheModel
+
+async def is_url_cached(session: AsyncSession, url: str, source: str = "github") -> bool:
+    """Check if URL is in cache and not expired."""
+    url_hash = hashlib.md5(url.encode()).hexdigest()
+    stmt = select(ScanCacheModel).where(
+        ScanCacheModel.url_hash == url_hash,
+        ScanCacheModel.source == source,
+        ScanCacheModel.expires_at > datetime.utcnow()
+    )
+    result = await session.execute(stmt)
+    return result.scalar_one_or_none() is not None
+
+async def cache_url(session: AsyncSession, url: str, source: str = "github", ttl_hours: int = 24):
+    """Add URL to cache with TTL."""
+    url_hash = hashlib.md5(url.encode()).hexdigest()
+    expires_at = datetime.utcnow() + timedelta(hours=ttl_hours)
+    
+    # Upsert
+    existing = await session.execute(
+        select(ScanCacheModel).where(
+            ScanCacheModel.url_hash == url_hash,
+            ScanCacheModel.source == source
+        )
+    )
+    existing_record = existing.scalar_one_or_none()
+    
+    if existing_record:
+        existing_record.expires_at = expires_at
+    else:
+        cache_entry = ScanCacheModel(
+            url_hash=url_hash,
+            source=source,
+            expires_at=expires_at
+        )
+        session.add(cache_entry)
+    
+    await session.commit()
+
+async def cleanup_expired_cache(session: AsyncSession):
+    """Remove expired cache entries."""
+    from sqlalchemy import delete
+    stmt = delete(ScanCacheModel).where(ScanCacheModel.expires_at < datetime.utcnow())
+    await session.execute(stmt)
+    await session.commit()

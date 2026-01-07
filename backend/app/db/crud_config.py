@@ -33,6 +33,18 @@ async def invalidate_github_token(session: AsyncSession, token: str, error: str)
         config.validation_error = error
         await session.commit()
 
+async def update_github_token_rate_limit(session: AsyncSession, token: str, remaining: int, reset_timestamp: int):
+    """Update token's rate limit info in DB."""
+    from datetime import datetime
+    result = await session.execute(select(GitHubConfigModel).where(GitHubConfigModel.token == token))
+    config = result.scalar_one_or_none()
+    if config:
+        config.rate_limit_remaining = remaining
+        config.rate_limit_reset = reset_timestamp
+        config.last_used = datetime.utcnow()
+        await session.commit()
+
+
 # --- Telegram ---
 async def create_or_update_telegram_config(session: AsyncSession, config: TelegramConfigCreate) -> TelegramConfigModel:
     # We assume only one active Telegram config for now, or we just update the first one

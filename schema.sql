@@ -230,3 +230,19 @@ CREATE TABLE `finding_validations` (
   KEY `idx_finding_validations_finding_id` (`finding_id`),
   KEY `idx_finding_validations_is_valid` (`is_valid`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT="Finding Validations Table";
+
+-- ----------------------------
+-- Table structure for scan_cache
+-- ----------------------------
+DROP TABLE IF EXISTS `scan_cache`;
+CREATE TABLE `scan_cache` (
+  `id` int NOT NULL AUTO_INCREMENT COMMENT "Primary Key",
+  `url_hash` varchar(64) NOT NULL DEFAULT "" COMMENT "MD5 Hash of URL",
+  `source` varchar(50) NOT NULL DEFAULT "github" COMMENT "Source Type",
+  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT "Creation Timestamp",
+  `expires_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT "Expiration Timestamp",
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uniq_scan_cache_url_hash_source` (`url_hash`, `source`),
+  KEY `idx_scan_cache_source` (`source`),
+  KEY `idx_scan_cache_expires_at` (`expires_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT="Scan Cache for URL Deduplication";
