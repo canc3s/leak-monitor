@@ -51,6 +51,7 @@ class MonitorManager:
             from app.schemas.rule import Rule
             active_rules = [Rule.from_orm(r) for r in active_rules_models]
             self.matcher = RuleMatcher(active_rules)
+            await self.matcher.load_global_allowlists(session)
             state.matcher = self.matcher # Expose to state for monitors
             print(f"Loaded {len(active_rules)} active rules.")
 
