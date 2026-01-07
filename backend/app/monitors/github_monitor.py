@@ -80,8 +80,15 @@ class GitHubMonitor(BaseMonitor):
         
         try:
             rate_limit = self.client.get_rate_limit()
-            remaining = rate_limit.search.remaining
-            reset_time = rate_limit.search.reset
+            
+            # PyGithub versions differ - try search first, then core
+            try:
+                remaining = rate_limit.search.remaining
+                reset_time = rate_limit.search.reset
+            except AttributeError:
+                # Fallback to core rate limit
+                remaining = rate_limit.core.remaining
+                reset_time = rate_limit.core.reset
             
             # Sync rate limit info to DB
             current_token = self.tokens[self.current_token_index]

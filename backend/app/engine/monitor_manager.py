@@ -53,7 +53,15 @@ class MonitorManager:
             self.matcher = RuleMatcher(active_rules)
             await self.matcher.load_global_allowlists(session)
             state.matcher = self.matcher # Expose to state for monitors
-            print(f"Loaded {len(active_rules)} active rules.")
+            
+            # Extract unique keywords from all active rules for search monitors
+            all_keywords = set()
+            for rule in active_rules:
+                if rule.keywords:
+                    all_keywords.update(rule.keywords)
+            self.rule_keywords = list(all_keywords) if all_keywords else ["password", "secret", "key", "token"]
+            
+            print(f"Loaded {len(active_rules)} active rules with {len(self.rule_keywords)} unique keywords.")
 
     async def _load_organizations(self):
         async with AsyncSessionLocal() as session:
@@ -91,10 +99,14 @@ class MonitorManager:
     def _init_monitors(self):
         from app.core.config import settings
         
+        # Get keywords from rules (loaded in _load_rules)
+        keywords = getattr(self, 'rule_keywords', ["password", "secret", "key", "token"])
+        
         # Initialize monitors with the matcher
         self.monitors['github'] = GitHubMonitor(
             config={
                 "interval": settings.MONITOR_INTERVAL_GITHUB,
+                "keywords": keywords,
                 "orgs": [], 
                 "repos": [],
                 "include_issue_comments": True,

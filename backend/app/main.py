@@ -83,4 +83,4 @@ app.include_router(maintenance.router, prefix="/api/maintenance", tags=["mainten
 app.include_router(allowlists.router, prefix="/api/allowlists", tags=["allowlists"])
 app.include_router(validators.router, prefix="/api/validators", tags=["validators"])
 
-# Trigger reload (GitHub Monitor fixes: cache cleanup, token sync, gist filter)
+# Trigger reload (Keywords from DB rules)
