@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     
     # Monitor Intervals (seconds)
     MONITOR_INTERVAL_GITHUB: int = 60
-    GITHUB_REQUEST_DELAY: float = 1 # Seconds between requests to respect rate limit (5000/hr)
+    GITHUB_REQUEST_DELAY: float = 0.5 # Seconds between requests to respect rate limit (5000/hr)
     MONITOR_INTERVAL_GITLAB: int = 60
     MONITOR_INTERVAL_PASTEBIN: int = 60
     MONITOR_INTERVAL_PYPI: int = 300
