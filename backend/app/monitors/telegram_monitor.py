@@ -31,7 +31,14 @@ class TelegramMonitor(BaseMonitor):
         async with AsyncSessionLocal() as session:
             db_config = await crud_config.get_telegram_config(session)
             if db_config and db_config.is_active:
-                self.api_id = int(db_config.api_id)
+                if not db_config.api_id or not db_config.api_id.strip():
+                    print("Telegram Monitor: API ID is missing or empty.")
+                    return
+                try:
+                    self.api_id = int(db_config.api_id)
+                except ValueError:
+                    print(f"Telegram Monitor: Invalid API ID format: {db_config.api_id}")
+                    return
                 self.api_hash = db_config.api_hash
                 self.session_name = db_config.session_name
             else:
