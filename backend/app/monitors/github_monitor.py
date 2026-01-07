@@ -235,6 +235,49 @@ class GitHubMonitor(BaseMonitor):
             self._handle_github_error(e)
         return results
 
+    async def _search_commits(self, keyword: str, scope: str):
+        if not self.tokens:
+            return
+
+        query = f"{keyword} {scope}"
+        print(f"Searching Commits: {query}")
+        
+        try:
+            loop = asyncio.get_event_loop()
+            results = await loop.run_in_executor(None, self._sync_search_commits, query)
+            await self._process_results(results, "commit")
+        except GithubException as e:
+            if e.status == 401:
+                await self._invalidate_current_token(str(e))
+            else:
+                self._handle_github_error(e)
+        except Exception as e:
+            print(f"GitHub Commit Search Error: {e}")
+
+    def _sync_search_commits(self, query: str) -> List[Dict[str, Any]]:
+        results = []
+        try:
+            from app.core.config import settings
+            import time
+            time.sleep(settings.GITHUB_REQUEST_DELAY)
+            
+            commit_results = self.client.search_commits(query=query)
+            count = 0
+            for item in commit_results:
+                if count > 20: break
+                count += 1
+                
+                content = f"{item.commit.message}"
+                results.append({
+                    "content": content,
+                    "path": f"Commit {item.sha[:7]}",
+                    "html_url": item.html_url,
+                    "obj": item
+                })
+        except GithubException as e:
+            self._handle_github_error(e)
+        return results
+
     def _monitor_gists(self):
         # This is a sync function to be run in executor
         # Gists search API is not really available effectively for keywords.
