@@ -280,10 +280,7 @@ class GitHubMonitor(BaseMonitor):
 
     def _monitor_gists(self):
         # This is a sync function to be run in executor
-        # Gists search API is not really available effectively for keywords.
-        # We use the public gist firehose or list gists.
-        # For simplicity in this monitors, we fetch recent public gists.
-        # Note: This is high volume. We check 1 page (30-100 items).
+        # Fetch ONLY the first page of public gists to avoid blocking
         results = []
         try:
             from app.core.config import settings
@@ -293,26 +290,15 @@ class GitHubMonitor(BaseMonitor):
             since = self.last_gist_check if hasattr(self, 'last_gist_check') else datetime.datetime.utcnow() - datetime.timedelta(minutes=10)
             self.last_gist_check = datetime.datetime.utcnow()
             
-            # API: GET /gists/public (can pass since)
-            # PyGithub: get_gists(since)
-            # time.sleep(settings.GITHUB_REQUEST_DELAY) # Rate limit protection
-            
+            # Get only first page (30-100 items) to avoid blocking
             public_gists = self.client.get_gists(since=since)
-            # Limit to first page/quantity to avoid blocking too long
-            count = 0
-            for gist in public_gists:
-                if count > 50: break 
-                count += 1
-                
+            first_page = public_gists.get_page(0)  # Only first page
+            
+            for gist in first_page[:30]:  # Limit to 30 max
                 try:
-                    # Gist files
+                    # Skip if no files or description too short
                     gist_content = ""
                     for filename, file_obj in gist.files.items():
-                        # file_obj.content might be truncated or require fetch? 
-                        # PyGithub loads it lazy? 
-                        # file_obj.content is available if loaded.
-                        # For public gists list, files content might not be fully populated? 
-                        # Usually we need to fetch the gist detail or check raw_url.
                         if file_obj.content:
                              gist_content += f"\n--- File: {filename} ---\n{file_obj.content}"
                     
