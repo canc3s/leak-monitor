@@ -25,7 +25,8 @@ async def create_finding(session: AsyncSession, finding_data: dict):
         source=finding_data.get('source', 'unknown'),
         status="new",
         timestamp=time.time(),
-        content_hash=content_hash
+        content_hash=content_hash,
+        organization_id=finding_data.get('organization_id') or 0
     )
 
     # 3. Try Insert
