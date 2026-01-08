@@ -14,8 +14,11 @@ DEFAULT_TEMPLATE = """
 🚨 **检测到泄露！** 🚨
 
 **规则：** {{ finding.rule_id }}
+
 **严重程度：** {{ finding.severity }}
+
 **来源：** {{ finding.source }}
+
 **组织：** {{ organization_name }}
 
 **描述：**
@@ -27,6 +30,7 @@ DEFAULT_TEMPLATE = """
 ```
 
 **链接：** {{ finding.url }}
+
 **文件路径：** {{ finding.file_path }}
 """
 
