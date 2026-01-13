@@ -14,12 +14,19 @@ from app.validators.github import GitHubValidator
 @router.post("/github", response_model=GitHubConfig)
 async def add_github_token(config: GitHubConfigCreate, db: AsyncSession = Depends(get_db)):
     validator = GitHubValidator()
-    is_valid, error = validator.validate(config.token)
+    validation_result = await validator.validate(config.token)
     
-    if not is_valid:
-        raise HTTPException(status_code=400, detail=error)
+    if not validation_result.is_valid:
+        raise HTTPException(status_code=400, detail=validation_result.raw_response)
         
-    return await crud_config.create_github_config(db, config)
+    try:
+        return await crud_config.create_github_config(db, config)
+    except Exception as e:
+        # Check for duplicate entry (IntegrityError)
+        error_msg = str(e).lower()
+        if "duplicate" in error_msg or "unique" in error_msg:
+            raise HTTPException(status_code=400, detail="Token already exists")
+        raise HTTPException(status_code=500, detail=f"Failed to add token: {str(e)}")
 
 @router.get("/github", response_model=List[GitHubConfig])
 async def list_github_tokens(db: AsyncSession = Depends(get_db)):

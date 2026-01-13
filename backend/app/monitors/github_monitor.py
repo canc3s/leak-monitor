@@ -82,9 +82,11 @@ class GitHubMonitor(BaseMonitor):
             rate_limit = self.client.get_rate_limit()
             
             # PyGithub versions differ - try search first, then core
+            is_search_limit = False
             try:
                 remaining = rate_limit.search.remaining
                 reset_time = rate_limit.search.reset
+                is_search_limit = True
             except AttributeError:
                 # Fallback to core rate limit
                 remaining = rate_limit.core.remaining
@@ -99,8 +101,13 @@ class GitHubMonitor(BaseMonitor):
                     session, current_token, remaining, int(reset_time.timestamp())
                 )
             
+            # Determine threshold based on limit type
+            # Search limit is 30/min, so threshold should be low (e.g. 2)
+            # Core limit is 5000/hr, threshold 100 is fine
+            threshold = 2 if is_search_limit else self.RATE_LIMIT_THRESHOLD
+            
             # Rotate if remaining < threshold
-            if remaining < self.RATE_LIMIT_THRESHOLD:
+            if remaining < threshold:
                 print(f"Rate limit low ({remaining} remaining). Rotating token proactively.")
                 self._rotate_token()
             else:
@@ -169,15 +176,16 @@ class GitHubMonitor(BaseMonitor):
                 break
             
             for scope in scopes:
-                # --- Parallel Search: Code + Issue + Commit ---
-                tasks = [self._search_code(keyword, scope)]
+                # --- Sequential Search to respect Rate Limits ---
+                # Search API is strictly limited (30 req/min), so concurrent requests
+                # often trigger 403 or 429. Running sequentially is safer.
+                
+                await self._search_code(keyword, scope)
                 
                 if self.include_issue_comments or self.include_pr_comments:
-                    tasks.append(self._search_issues(keyword, scope))
+                    await self._search_issues(keyword, scope)
                 
-                tasks.append(self._search_commits(keyword, scope))
-                
-                await asyncio.gather(*tasks)
+                await self._search_commits(keyword, scope)
         
         # --- Gist Monitor (Global/Firehose) ---
         # Runs once per interval, not per keyword

@@ -8,7 +8,7 @@ class GitHubConfigBase(BaseModel):
     is_active: bool = True
 
 class GitHubConfigCreate(GitHubConfigBase):
-    pass
+    description: str = ""
 
 class GitHubConfig(GitHubConfigBase):
     id: int

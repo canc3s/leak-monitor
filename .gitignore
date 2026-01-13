@@ -9,6 +9,9 @@
 !.env.example
 *.pem
 *.key
+.agent
+.shared
+
 
 # Python / Backend
 __pycache__/
