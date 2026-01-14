@@ -108,8 +108,14 @@ class AlertManager:
                 await session.post(url, data=content.encode('utf-8'), headers=headers)
             else:
                 # Default to JSON
-                # Allow custom payload structure if needed, but for now simple default
-                payload = content # Wrap in object for valid JSON
+                try:
+                    # Try to parse the rendered template as JSON
+                    import json
+                    payload = json.loads(content)
+                except Exception:
+                    # Fallback to wrapping in text field if not valid JSON
+                    payload = {"text": content}
+                
                 await session.post(url, json=payload)
 
     async def _send_email(self, alert: AlertConfigModel, content: str):
