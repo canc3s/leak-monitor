@@ -97,6 +97,7 @@ class AlertManager:
     async def _send_webhook(self, alert: AlertConfigModel, content: str):
         url = alert.config.get("url")
         content_type = alert.config.get("content_type", "json") # json or text
+        custom_headers = alert.config.get("headers", {}) # Custom headers dict
         
         if not url:
             return
@@ -105,6 +106,8 @@ class AlertManager:
             if content_type == "text":
                 # Send as plain text body
                 headers = {"Content-Type": "text/plain"}
+                if custom_headers:
+                    headers.update(custom_headers)
                 await session.post(url, data=content.encode('utf-8'), headers=headers)
             else:
                 # Default to JSON
@@ -116,7 +119,12 @@ class AlertManager:
                     # Fallback to wrapping in text field if not valid JSON
                     payload = {"text": content}
                 
-                await session.post(url, json=payload)
+                # For JSON, aiohttp sets Content-Type automatically, but we can allow overrides
+                headers = {}
+                if custom_headers:
+                    headers.update(custom_headers)
+                    
+                await session.post(url, json=payload, headers=headers)
 
     async def _send_email(self, alert: AlertConfigModel, content: str):
         smtp_host = alert.config.get("smtp_host")

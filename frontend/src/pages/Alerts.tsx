@@ -179,6 +179,61 @@ export default function Alerts() {
                                 <option value="text">Text</option>
                             </select>
                         </div>
+
+                        {/* Headers Section */}
+                        <div>
+                            <label className={labelClass}>{t('headers') || 'Headers'}</label>
+                            <div className="space-y-2 mb-2">
+                                {Object.entries(config.headers || {}).map(([key, value], index) => (
+                                    <div key={index} className="flex gap-2">
+                                        <input
+                                            type="text"
+                                            placeholder="Key"
+                                            value={key}
+                                            onChange={(e) => {
+                                                const newHeaders = { ...config.headers };
+                                                const val = newHeaders[key];
+                                                delete newHeaders[key];
+                                                newHeaders[e.target.value] = val;
+                                                setConfig({ ...config, headers: newHeaders });
+                                            }}
+                                            className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                                        />
+                                        <input
+                                            type="text"
+                                            placeholder="Value"
+                                            value={value as string}
+                                            onChange={(e) => {
+                                                const newHeaders = { ...config.headers };
+                                                newHeaders[key] = e.target.value;
+                                                setConfig({ ...config, headers: newHeaders });
+                                            }}
+                                            className="flex-1 px-3 py-2 border border-gray-200 rounded-lg text-sm"
+                                        />
+                                        <button
+                                            onClick={() => {
+                                                const newHeaders = { ...config.headers };
+                                                delete newHeaders[key];
+                                                setConfig({ ...config, headers: newHeaders });
+                                            }}
+                                            className="p-2 text-red-500 hover:bg-red-50 rounded-lg"
+                                        >
+                                            <Trash2 className="w-4 h-4" />
+                                        </button>
+                                    </div>
+                                ))}
+                            </div>
+                            <button
+                                onClick={() => {
+                                    const newHeaders = { ...(config.headers || {}) };
+                                    newHeaders['new-header'] = '';
+                                    setConfig({ ...config, headers: newHeaders });
+                                }}
+                                className="text-sm text-indigo-600 hover:text-indigo-700 font-medium flex items-center"
+                            >
+                                <Plus className="w-3 h-3 mr-1" /> {t('addHeader') || 'Add Header'}
+                            </button>
+                        </div>
                     </div>
                 );
             case 'dingtalk':
