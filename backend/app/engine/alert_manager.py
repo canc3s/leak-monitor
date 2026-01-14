@@ -96,14 +96,21 @@ class AlertManager:
 
     async def _send_webhook(self, alert: AlertConfigModel, content: str):
         url = alert.config.get("url")
+        content_type = alert.config.get("content_type", "json") # json or text
+        
         if not url:
             return
         
-        payload = {"text": content} # Simple default payload
-        # Allow custom payload structure if needed, but for now simple text
-        
         async with aiohttp.ClientSession() as session:
-            await session.post(url, json=payload)
+            if content_type == "text":
+                # Send as plain text body
+                headers = {"Content-Type": "text/plain"}
+                await session.post(url, data=content.encode('utf-8'), headers=headers)
+            else:
+                # Default to JSON
+                # Allow custom payload structure if needed, but for now simple default
+                payload = content # Wrap in object for valid JSON
+                await session.post(url, json=payload)
 
     async def _send_email(self, alert: AlertConfigModel, content: str):
         smtp_host = alert.config.get("smtp_host")

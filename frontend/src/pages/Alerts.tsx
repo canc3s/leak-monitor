@@ -157,15 +157,28 @@ export default function Alerts() {
             case 'feishu':
             case 'wecom':
                 return (
-                    <div className="mb-4">
-                        <label className={labelClass}>{t('webhookURL')}</label>
-                        <input
-                            type="text"
-                            value={config.url || ''}
-                            onChange={e => setConfig({ ...config, url: e.target.value })}
-                            className={inputClass}
-                            placeholder={t('webhookURLPlaceholder')}
-                        />
+                    <div className="space-y-4 mb-4">
+                        <div>
+                            <label className={labelClass}>{t('webhookURL')}</label>
+                            <input
+                                type="text"
+                                value={config.url || ''}
+                                onChange={e => setConfig({ ...config, url: e.target.value })}
+                                className={inputClass}
+                                placeholder={t('webhookURLPlaceholder')}
+                            />
+                        </div>
+                        <div>
+                            <label className={labelClass}>{t('contentType') || 'Content Type'}</label>
+                            <select
+                                value={config.content_type || 'json'}
+                                onChange={e => setConfig({ ...config, content_type: e.target.value })}
+                                className={inputClass}
+                            >
+                                <option value="json">JSON</option>
+                                <option value="text">Text</option>
+                            </select>
+                        </div>
                     </div>
                 );
             case 'dingtalk':
