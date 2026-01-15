@@ -142,11 +142,43 @@ const ValidationResults = () => {
     };
 
     const handleCopySecret = async (secret: string) => {
+        // Try modern API first
+        if (navigator.clipboard && window.isSecureContext) {
+            try {
+                await navigator.clipboard.writeText(secret);
+                success(t('copiedToClipboard') || "Secret copied to clipboard");
+                return;
+            } catch (e) {
+                console.warn("Clipboard API failed, trying fallback", e);
+            }
+        }
+
+        // Fallback for non-secure contexts or failed API calls
         try {
-            await navigator.clipboard.writeText(secret);
-            success(t('copiedToClipboard') || "Secret copied to clipboard");
+            const textArea = document.createElement("textarea");
+            textArea.value = secret;
+
+            // Ensure it's not visible but part of DOM
+            textArea.style.top = "0";
+            textArea.style.left = "0";
+            textArea.style.position = "fixed";
+            textArea.style.opacity = "0";
+
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+
+            const successful = document.execCommand('copy');
+            document.body.removeChild(textArea);
+
+            if (successful) {
+                success(t('copiedToClipboard') || "Secret copied to clipboard");
+            } else {
+                throw new Error("Fallback copy failed");
+            }
         } catch (e) {
-            error("Failed to copy secret");
+            console.error("Copy failed", e);
+            error(t('copyFailed') || "Failed to copy secret");
         }
     };
 
