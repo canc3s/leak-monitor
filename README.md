@@ -21,13 +21,13 @@ Leak Monitor 不仅仅是一个扫描工具，它是一个完整的**威胁情�
 - **GitHub**: 毫秒级监控代码提交、Issues、Gists，支持增量扫描与智能去重。
 - **Package Managers**: 实时监听 **NPM**、**PyPI** 新包发布，防止投毒与误传。
 - **IM & Chat**: 深度集成 **Telegram** 监控，支持 OCR 图片文字提取。
-- **Pastebin**: 实时抓取公开粘贴板数据。
+- **Pastebin**: 实时监控代码分享平台，捕获潜在的敏感信息投递。
 
 ### ⚡ 智能分析内核
 告别误报，精准打击：
 - **规则引擎**: 支持 Regex 正则、关键词组合、上下文分析。
 - **熵值检测 (Entropy)**: 基于香农熵算法，自动识别高随机性字符串（如 API Keys、Tokens）。
-- **凭证验证 (Validator)**: **独家功能**！自动调用 API 验证泄露密钥的有效性（支持 GitHub、OpenAI 等），去伪存真。
+- **凭证验证 (Validator)**: **核心优势**！自动调用 API 验证泄露密钥的有效性（支持 GitHub、OpenAI 等），去伪存真。
 
 ### 🔔 灵活报警与响应
 - **多通道触达**: Webhook, DingTalk (钉钉), Feishu (飞书), WeCom (企业微信), Email。

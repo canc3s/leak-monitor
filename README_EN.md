@@ -21,13 +21,13 @@ Break data silos with real-time monitoring across the web:
 - **GitHub**: Millisecond-level tracking of commits, issues, and gists with incremental scanning and smart deduplication.
 - **Package Managers**: Watch **NPM** & **PyPI** for new releases to prevent typosquatting and accidental leaks.
 - **IM & Chat**: Deep **Telegram** integration with OCR support for extracting text from images.
-- **Pastebin**: Real-time scraping of public pastes.
+- **Pastebin**: Real-time monitoring of public code sharing platforms for sensitive leaks.
 
 ### ⚡ Intelligent Analysis Core
 Say goodbye to false positives:
 - **Rule Engine**: Advanced support for Regex, keyword combinations, and contextual analysis.
 - **Entropy Detection**: Shannon entropy algorithms to automatically identify high-randomness strings (API Keys, Tokens).
-- **Credential Validator**: **Exclusive Feature!** Automatically verify the validity of leaked keys against provider APIs (GitHub, OpenAI, etc.).
+- **Credential Validator**: **Key Differentiator**! Automatically verify the validity of leaked keys against provider APIs (GitHub, OpenAI, etc.).
 
 ### 🔔 Flexible Alerting & Response
 - **Multi-Channel**: Webhook, Slack, Discord, DingTalk, Feishu, WeCom, Email.
