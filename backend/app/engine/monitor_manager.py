@@ -25,8 +25,6 @@ class MonitorManager:
         # 1. Load Core Components
         await self._load_rules()
         await self._load_organizations()
-        await self._load_rules()
-        await self._load_organizations()
         await self._load_alerts()
         await self._load_configs()
         
@@ -77,8 +75,7 @@ class MonitorManager:
         async with AsyncSessionLocal() as session:
             alerts = await crud_alert.get_enabled_alerts(session)
             self.alert_manager.set_alerts(alerts)
-            state.alert_manager = self.alert_manager # Expose to state
-            state.alert_manager = self.alert_manager # Expose to state
+            state.alert_manager = self.alert_manager
             print(f"Loaded {len(alerts)} active alerts.")
 
     async def _load_configs(self):

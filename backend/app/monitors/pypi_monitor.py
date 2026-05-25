@@ -145,9 +145,9 @@ class PyPIMonitor(BaseMonitor):
             
             try:
                 if filename.endswith(".tar.gz") or filename.endswith(".tgz"):
-                    await loop.run_in_executor(None, lambda: tarfile.open(file_path, "r:gz").extractall(path=temp_dir))
+                    await loop.run_in_executor(None, self._extract_tar_sync, file_path, temp_dir)
                 elif filename.endswith(".zip") or filename.endswith(".whl"):
-                    await loop.run_in_executor(None, lambda: zipfile.ZipFile(file_path, "r").extractall(temp_dir))
+                    await loop.run_in_executor(None, self._extract_zip_sync, file_path, temp_dir)
                 else:
                     print(f"Unsupported archive format: {filename}")
                     return
@@ -195,6 +195,14 @@ class PyPIMonitor(BaseMonitor):
                         
                 except Exception as e:
                     pass
+
+    def _extract_tar_sync(self, file_path: str, dest: str):
+        with tarfile.open(file_path, "r:gz") as tf:
+            tf.extractall(path=dest)
+
+    def _extract_zip_sync(self, file_path: str, dest: str):
+        with zipfile.ZipFile(file_path, "r") as zf:
+            zf.extractall(dest)
 
     def _write_file_sync(self, path: str, content: bytes):
         with open(path, "wb") as f:
@@ -260,11 +268,5 @@ class PyPIMonitor(BaseMonitor):
                             org = await session.get(OrganizationModel, organization_id)
                             if org:
                                 org_name = org.name
-                        
+
                         await state.alert_manager.process_finding(new_finding, org_name)
-            
-            try:
-                await session.commit()
-            except Exception as e:
-                print(f"Failed to save findings to DB: {e}")
-                await session.rollback()

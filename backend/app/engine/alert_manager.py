@@ -133,7 +133,7 @@ class AlertManager:
         smtp_pass = alert.config.get("smtp_pass")
         from_addr = alert.config.get("from_addr")
         to_addr = alert.config.get("to_addr") # Can be list or string
-        
+
         if not (smtp_host and smtp_user and smtp_pass and from_addr and to_addr):
             logger.error("Missing SMTP config")
             return
@@ -144,7 +144,11 @@ class AlertManager:
         msg['Subject'] = f"Leak Alert: {alert.name}"
         msg.attach(MIMEText(content, 'plain'))
 
-        # This is blocking, should ideally run in executor
+        import asyncio
+        loop = asyncio.get_event_loop()
+        await loop.run_in_executor(None, self._send_email_sync, smtp_host, smtp_port, smtp_user, smtp_pass, msg)
+
+    def _send_email_sync(self, smtp_host, smtp_port, smtp_user, smtp_pass, msg):
         server = smtplib.SMTP(smtp_host, smtp_port)
         server.starttls()
         server.login(smtp_user, smtp_pass)

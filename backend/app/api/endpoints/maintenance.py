@@ -144,8 +144,10 @@ async def import_config(
         await db.execute(delete(GitLabSettingsModel))
         db.add(GitLabSettingsModel(**import_data.gitlab_settings.dict(exclude={'id'})))
         result.settings_updated = True
-        
+
     # Import Telegram Config
+    if import_data.telegram_config:
+        await db.execute(delete(TelegramConfigModel))
         db.add(TelegramConfigModel(**import_data.telegram_config.dict(exclude={'id'})))
         result.settings_updated = True
         

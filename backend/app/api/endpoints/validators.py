@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Body
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 from app.db.session import get_db
@@ -47,6 +47,18 @@ async def get_validation_results(db: AsyncSession = Depends(get_db)):
     result = await db.execute(stmt)
     return result.scalars().all()
 
+@router.delete("/results/batch")
+async def delete_validation_results_batch(ids: List[int] = Body(...), db: AsyncSession = Depends(get_db)):
+    stmt = select(FindingValidationModel).where(FindingValidationModel.id.in_(ids))
+    result = await db.execute(stmt)
+    validations = result.scalars().all()
+
+    for v in validations:
+        await db.delete(v)
+
+    await db.commit()
+    return {"status": "success", "count": len(validations)}
+
 @router.delete("/results/{id}")
 async def delete_validation_result(id: int, db: AsyncSession = Depends(get_db)):
     stmt = select(FindingValidationModel).where(FindingValidationModel.id == id)
@@ -54,19 +66,7 @@ async def delete_validation_result(id: int, db: AsyncSession = Depends(get_db)):
     validation = result.scalar_one_or_none()
     if not validation:
         raise HTTPException(status_code=404, detail="Validation result not found")
-    
+
     await db.delete(validation)
     await db.commit()
     return {"status": "success"}
-
-@router.delete("/results/batch")
-async def delete_validation_results_batch(ids: List[int], db: AsyncSession = Depends(get_db)):
-    stmt = select(FindingValidationModel).where(FindingValidationModel.id.in_(ids))
-    result = await db.execute(stmt)
-    validations = result.scalars().all()
-    
-    for v in validations:
-        await db.delete(v)
-    
-    await db.commit()
-    return {"status": "success", "count": len(validations)}

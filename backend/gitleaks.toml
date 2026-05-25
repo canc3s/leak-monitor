@@ -3207,3 +3207,21 @@ description = "Detected a Zendesk Secret Key, risking unauthorized access to cus
 regex = '''(?i)[\w.-]{0,50}?(?:zendesk)(?:[ \t\w.-]{0,20})[\s'"]{0,3}(?:=|>|:{1,3}=|\|\||:|=>|\?=|,)[\x60'"\s=]{0,5}([a-z0-9]{40})(?:[\x60'"\s;]|\\[nr]|$)'''
 keywords = ["zendesk"]
 
+[[rules]]
+id = "smtp-credentials"
+description = "Detected SMTP credentials in URI format, potentially exposing email account access."
+regex = '''(?i)smtps?://[^:@\s\'"<>()\[\]]{1,100}:[^@\s\'"<>()\[\]]{4,200}@[a-zA-Z0-9][a-zA-Z0-9._-]{1,100}\.[a-zA-Z]{2,10}(?::[0-9]{1,5})?'''
+keywords = ["smtp://", "smtps://"]
+
+[[rules]]
+id = "pop3-credentials"
+description = "Detected POP3 credentials in URI format, potentially exposing email account access."
+regex = '''(?i)pop3s?://[^:@\s\'"<>()\[\]]{1,100}:[^@\s\'"<>()\[\]]{4,200}@[a-zA-Z0-9][a-zA-Z0-9._-]{1,100}\.[a-zA-Z]{2,10}(?::[0-9]{1,5})?'''
+keywords = ["pop3://", "pop3s://"]
+
+[[rules]]
+id = "imap-credentials"
+description = "Detected IMAP credentials in URI format, potentially exposing email account access."
+regex = '''(?i)imaps?://[^:@\s\'"<>()\[\]]{1,100}:[^@\s\'"<>()\[\]]{4,200}@[a-zA-Z0-9][a-zA-Z0-9._-]{1,100}\.[a-zA-Z]{2,10}(?::[0-9]{1,5})?'''
+keywords = ["imap://", "imaps://"]
+

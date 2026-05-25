@@ -164,7 +164,7 @@ class NpmMonitor(BaseMonitor):
             try:
                 # npm packages are usually .tgz
                 if tarfile.is_tarfile(file_path):
-                    await loop.run_in_executor(None, lambda: tarfile.open(file_path, "r:*").extractall(path=temp_dir))
+                    await loop.run_in_executor(None, self._extract_tar_sync, file_path, temp_dir)
                 else:
                     print(f"Unsupported archive format: {filename}")
                     return
@@ -216,6 +216,10 @@ class NpmMonitor(BaseMonitor):
                         
                 except Exception as e:
                     pass
+
+    def _extract_tar_sync(self, file_path: str, dest: str):
+        with tarfile.open(file_path, "r:*") as tf:
+            tf.extractall(path=dest)
 
     def _write_file_sync(self, path: str, content: bytes):
         with open(path, "wb") as f:
@@ -280,11 +284,5 @@ class NpmMonitor(BaseMonitor):
                             org = await session.get(OrganizationModel, organization_id)
                             if org:
                                 org_name = org.name
-                        
+
                         await state.alert_manager.process_finding(new_finding, org_name)
-            
-            try:
-                await session.commit()
-            except Exception as e:
-                print(f"Failed to save findings to DB: {e}")
-                await session.rollback()

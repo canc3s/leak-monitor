@@ -77,10 +77,11 @@ class GitHubMonitor(BaseMonitor):
         """Proactively check rate limit, sync to DB, and rotate token if remaining < threshold."""
         if not self.tokens or not self.client:
             return
-        
+
         try:
-            rate_limit = self.client.get_rate_limit()
-            
+            loop = asyncio.get_event_loop()
+            rate_limit = await loop.run_in_executor(None, self.client.get_rate_limit)
+
             # PyGithub versions differ - try search first, then core
             is_search_limit = False
             try:
@@ -134,13 +135,10 @@ class GitHubMonitor(BaseMonitor):
             
         # Remove from local list and rotate
         self.tokens.pop(self.current_token_index)
-        if hasattr(self, 'current_token_index'):
-             # adjust index if needed, but since we pop, the next one slides down?
-             # actually strictly rotating:
-             if self.tokens:
-                 self.current_token_index = self.current_token_index % len(self.tokens)
-             else:
-                 self.current_token_index = 0
+        if self.tokens:
+            self.current_token_index = self.current_token_index % len(self.tokens)
+        else:
+            self.current_token_index = 0
         
         self.client = self._get_client()
 
@@ -518,9 +516,3 @@ class GitHubMonitor(BaseMonitor):
                 else:
                     # Duplicate, maybe log debug?
                     pass
-            
-            try:
-                await session.commit()
-            except Exception as e:
-                print(f"Failed to save findings to DB: {e}")
-                await session.rollback()

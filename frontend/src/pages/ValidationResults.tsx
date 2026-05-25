@@ -184,7 +184,7 @@ const ValidationResults = () => {
 
     const onVerificationComplete = async (result: any) => {
         try {
-            const isSingle = !result.bulk;
+            const isSingle = !Array.isArray(result.items);
             if (isSingle) {
                 const isValid = result.is_valid;
                 const item = itemsToVerify[0];

@@ -48,7 +48,10 @@ async def create_finding(session: AsyncSession, finding_data: dict):
         return finding
     except IntegrityError:
         await session.rollback()
-        return None # Duplicate detected by DB constraint
+        return None  # Duplicate detected by DB constraint
+    except Exception:
+        await session.rollback()
+        raise
 
 async def update_finding_status(session: AsyncSession, finding_id: int, status: str):
     stmt = select(FindingModel).where(FindingModel.id == finding_id)

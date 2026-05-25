@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func
 from app.db.session import get_db
@@ -151,14 +151,14 @@ class FindingUpdate(BaseModel):
 async def update_finding(finding_id: int, update: FindingUpdate, db: AsyncSession = Depends(get_db)):
     finding = await crud.update_finding_status(db, finding_id, update.status)
     if not finding:
-        return {"error": "Finding not found"}
+        raise HTTPException(status_code=404, detail="Finding not found")
     return finding
 
 @router.delete("/{finding_id}")
 async def delete_finding(finding_id: int, db: AsyncSession = Depends(get_db)):
     success = await crud.delete_finding(db, finding_id)
     if not success:
-        return {"error": "Finding not found"}
+        raise HTTPException(status_code=404, detail="Finding not found")
     return {"message": "Finding deleted"}
 
 class DeleteFindingsRequest(BaseModel):

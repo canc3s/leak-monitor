@@ -1,7 +1,8 @@
 import asyncio
 import aiohttp
 from bs4 import BeautifulSoup
-from typing import Dict, Any, Set
+from collections import deque
+from typing import Dict, Any
 from app.monitors.base import BaseMonitor
 from app.engine.matcher import RuleMatcher
 
@@ -13,7 +14,8 @@ class PastebinMonitor(BaseMonitor):
         self.interval = config.get("interval", settings.MONITOR_INTERVAL_PASTEBIN) # Poll every 60 seconds
         self.base_url = "https://pastebin.com"
         self.archive_url = "https://pastebin.com/archive"
-        self.processed_pastes: Set[str] = set()
+        self._processed_pastes: deque = deque(maxlen=1000)
+        self._processed_pastes_set: set = set()
         
     async def start(self):
         self.running = True
@@ -59,16 +61,17 @@ class PastebinMonitor(BaseMonitor):
                     for paste_id in new_pastes:
                         if not self.running:
                             break
-                            
+
                         await self._process_paste(session, paste_id)
-                        self.processed_pastes.add(paste_id)
-                        
-                        # Cleanup set if too large
-                        if len(self.processed_pastes) > 1000:
-                            self.processed_pastes = set(list(self.processed_pastes)[-500:])
-                            
+                        if paste_id not in self._processed_pastes_set:
+                            if len(self._processed_pastes) == self._processed_pastes.maxlen:
+                                evicted = self._processed_pastes[0]
+                                self._processed_pastes_set.discard(evicted)
+                            self._processed_pastes.append(paste_id)
+                            self._processed_pastes_set.add(paste_id)
+
                         # Be gentle
-                        await asyncio.sleep(2) 
+                        await asyncio.sleep(2)
 
             except Exception as e:
                 print(f"Pastebin Monitor request error: {e}")
@@ -94,7 +97,7 @@ class PastebinMonitor(BaseMonitor):
                 href = link.get('href') # e.g. /AbCdEf
                 if href and href.startswith('/'):
                     paste_id = href[1:]
-                    if paste_id not in self.processed_pastes:
+                    if paste_id not in self._processed_pastes_set:
                         new_pastes.append(paste_id)
         return new_pastes
 
@@ -163,11 +166,5 @@ class PastebinMonitor(BaseMonitor):
                             org = await session.get(OrganizationModel, organization_id)
                             if org:
                                 org_name = org.name
-                        
+
                         await state.alert_manager.process_finding(new_finding, org_name)
-            
-            try:
-                await session.commit()
-            except Exception as e:
-                print(f"Failed to save findings to DB: {e}")
-                await session.rollback()
