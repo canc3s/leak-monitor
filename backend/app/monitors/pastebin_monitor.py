@@ -63,12 +63,12 @@ class PastebinMonitor(BaseMonitor):
                             break
 
                         await self._process_paste(session, paste_id)
-                        if paste_id not in self._processed_pastes_set:
-                            if len(self._processed_pastes) == self._processed_pastes.maxlen:
-                                evicted = self._processed_pastes[0]
-                                self._processed_pastes_set.discard(evicted)
-                            self._processed_pastes.append(paste_id)
-                            self._processed_pastes_set.add(paste_id)
+                        # new_pastes is already filtered to non-processed IDs by _parse_html_sync
+                        if len(self._processed_pastes) == self._processed_pastes.maxlen:
+                            evicted = self._processed_pastes[0]
+                            self._processed_pastes_set.discard(evicted)
+                        self._processed_pastes.append(paste_id)
+                        self._processed_pastes_set.add(paste_id)
 
                         # Be gentle
                         await asyncio.sleep(2)
