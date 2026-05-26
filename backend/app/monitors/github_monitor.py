@@ -1,6 +1,7 @@
 import asyncio
 import time
 import requests
+from datetime import datetime, timedelta
 from typing import List, Dict, Any
 from github import Github, GithubException, BadCredentialsException
 from app.monitors.base import BaseMonitor
@@ -193,10 +194,11 @@ class GitHubMonitor(BaseMonitor):
         if not self.tokens:
             return
 
-        query = f"{keyword} {scope} sort:indexed-desc"
+        since_date = (datetime.utcnow() - timedelta(days=settings.GITHUB_SCAN_SINCE_DAYS)).strftime('%Y-%m-%d')
+        query = f"{keyword} {scope} pushed:>{since_date} sort:indexed-desc"
         if self.include_forks:
             query += " fork:true"
-        
+
         for excluded in self.exclude_repos:
             query += f" -repo:{excluded}"
             
@@ -257,7 +259,8 @@ class GitHubMonitor(BaseMonitor):
         if not self.tokens:
             return
 
-        query = f"{keyword} {scope} type:issue sort:created-desc"
+        since_date = (datetime.utcnow() - timedelta(days=settings.GITHUB_SCAN_SINCE_DAYS)).strftime('%Y-%m-%d')
+        query = f"{keyword} {scope} type:issue updated:>{since_date} sort:updated-desc"
         print(f"Searching Issues: {query}")
         
         try:
@@ -300,7 +303,8 @@ class GitHubMonitor(BaseMonitor):
         if not self.tokens:
             return
 
-        query = f"{keyword} {scope}"
+        since_date = (datetime.utcnow() - timedelta(days=settings.GITHUB_SCAN_SINCE_DAYS)).strftime('%Y-%m-%d')
+        query = f"{keyword} {scope} committer-date:>{since_date}"
         print(f"Searching Commits: {query}")
         
         try:
@@ -428,9 +432,9 @@ class GitHubMonitor(BaseMonitor):
                 if matches:
                     await self._report_findings(item['obj'], matches, source_type, content=item['content'])
                 
-                # Cache URL in DB (24h TTL)
+                # Cache URL in DB using configured TTL
                 async with AsyncSessionLocal() as session:
-                    await cache_url(session, url, source="github", ttl_hours=24)
+                    await cache_url(session, url, source="github", ttl_hours=settings.GITHUB_CACHE_TTL_HOURS)
                     
             except Exception as e:
                 print(f"Failed to process result {item.get('html_url', 'unknown')}: {e}")
