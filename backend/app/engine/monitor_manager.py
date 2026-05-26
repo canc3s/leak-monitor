@@ -37,13 +37,13 @@ class MonitorManager:
 
     async def _load_rules(self):
         async with AsyncSessionLocal() as session:
-            # Seed if empty
-            db_rules = await crud_rules.get_rules(session, limit=1)
-            if not db_rules:
-                print("Seeding database with local gitleaks.toml...")
-                from app.engine.loader import load_rules_from_toml
-                local_rules, _ = load_rules_from_toml("gitleaks.toml")
-                await crud_rules.sync_rules_from_list(session, local_rules, source="local")
+            # Always sync from TOML so new rules are picked up on restart.
+            # sync_rules_from_list is idempotent: it only inserts rules that don't exist yet.
+            from app.engine.loader import load_rules_from_toml
+            local_rules, _ = load_rules_from_toml("gitleaks.toml")
+            _, added = await crud_rules.sync_rules_from_list(session, local_rules, source="local")
+            if added:
+                print(f"Synced {added} new rules from gitleaks.toml")
             
             active_rules_models = await crud_rules.get_all_enabled_rules(session)
             from app.schemas.rule import Rule
