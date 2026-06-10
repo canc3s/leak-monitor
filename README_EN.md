@@ -1,108 +1,205 @@
-# 🛡️ Leak Monitor - Next-Gen Sensitive Info Monitoring
+# Leak Monitor
 
 [简体中文](./README.md) | **English**
 
-![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Python](https://img.shields.io/badge/python-3.9+-yellow.svg)
-![React](https://img.shields.io/badge/react-18+-61DAFB.svg)
-![Docker](https://img.shields.io/badge/docker-ready-2496ED.svg)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Python](https://img.shields.io/badge/Python-3.9%2B-yellow.svg)](https://www.python.org/)
+[![React](https://img.shields.io/badge/React-19-61DAFB.svg)](https://react.dev/)
+[![Docker](https://img.shields.io/badge/Docker-ready-2496ED.svg)](https://www.docker.com/)
 
-> **Comprehensive, Real-time, Scalable Leak Detection Solution.**
-> *Zero Blind Spots. Zero Compromise.*
-
----
-
-## 🌟 Key Features
-
-Leak Monitor is not just a scanner; it's a complete **Threat Intelligence & Response Center**.
-
-### 🚀 Multi-Source Surveillance
-Break data silos with real-time monitoring across the web:
-- **GitHub**: Millisecond-level tracking of commits, issues, and gists with incremental scanning and smart deduplication.
-- **Package Managers**: Watch **NPM** & **PyPI** for new releases to prevent typosquatting and accidental leaks.
-- **IM & Chat**: Deep **Telegram** integration with OCR support for extracting text from images.
-- **Pastebin**: Real-time monitoring of public code sharing platforms for sensitive leaks.
-
-### ⚡ Intelligent Analysis Core
-Say goodbye to false positives:
-- **Rule Engine**: Advanced support for Regex, keyword combinations, and contextual analysis.
-- **Entropy Detection**: Shannon entropy algorithms to automatically identify high-randomness strings (API Keys, Tokens).
-- **Credential Validator**: **Key Differentiator**! Automatically verify the validity of leaked keys against provider APIs (GitHub, OpenAI, etc.).
-
-### 🔔 Flexible Alerting & Response
-- **Multi-Channel**: Webhook, Slack, Discord, DingTalk, Feishu, WeCom, Email.
-- **Highly Customizable**: Custom JSON/Text Payloads and HTTP Headers.
-- **Smart Deduplication**: Aggregate alerts to prevent fatigue.
-
-### 🎨 Modern Visualization
-- **React + TailwindCSS** powered geek-style dashboard.
-- Real-time data streams, organization views, and rich statistics.
-- Dark Mode support, designed for 24/7 SOC monitoring.
+An enterprise-grade platform for real-time detection and response to sensitive information leaks. Multi-source monitoring, intelligent rule engine, and automated credential validation — built for security teams who need to act fast.
 
 ---
 
-## 🛠️ Tech Stack
+## Features
 
-- **Backend**: FastAPI (Python), SQLAlchemy (Async), Celery/APScheduler
-- **Frontend**: React, TypeScript, Vite, TailwindCSS, Recharts
-- **Database**: MySQL 8.0, Redis (Optional)
-- **Deployment**: Docker & Docker Compose
+### Multi-Source Monitoring
+
+| Source | Capability |
+|--------|------------|
+| **GitHub** | Monitor commits, issues, and gists with incremental scanning and smart deduplication |
+| **GitLab** | Monitor code pushes and snippets on self-hosted or cloud GitLab instances |
+| **Telegram** | Listen to channels/groups with OCR support for extracting text from images |
+| **NPM / PyPI** | Watch new package releases to detect supply chain attacks |
+| **Pastebin** | Monitor public code-sharing platforms |
+
+### Intelligent Rule Engine
+
+- **Regex Rules**: Full compatibility with [Gitleaks](https://github.com/gitleaks/gitleaks) rule format — works out of the box
+- **Keyword Filtering**: Combine keyword groups with regex to reduce false positives
+- **Entropy Detection**: Shannon entropy algorithm to automatically identify high-randomness strings (API keys, tokens)
+- **Allowlists**: Global and per-rule allowlists for fine-grained suppression
+
+### Automated Credential Validation
+
+After a potential leak is detected, Leak Monitor automatically calls the provider's API to verify whether the credential is still active:
+
+- GitHub Personal Access Token
+- OpenAI API Key
+- OpenRouter API Key
+- Email protocols (SMTP / IMAP / POP3)
+
+### Multi-Channel Alerting
+
+Supports Webhook, DingTalk, Feishu, WeCom, and Email. Fully customizable JSON/Text payload templates (Jinja2) and HTTP headers. Built-in smart deduplication to prevent alert fatigue.
+
+### Modern Management UI
+
+React + TailwindCSS admin dashboard with Chinese/English language switching, real-time data overview, rule management, organization view, and alert configuration.
 
 ---
 
-## 🚀 Quick Start
+## Tech Stack
 
-Build your monitoring center in 3 steps.
+| Layer | Technology |
+|-------|------------|
+| Backend | FastAPI · SQLAlchemy (Async) · APScheduler · Telethon |
+| Frontend | React 19 · TypeScript · Vite · TailwindCSS · Recharts |
+| Database | MySQL 8.0 |
+| Deployment | Docker · Docker Compose · Nginx |
+
+---
+
+## Quick Start
 
 ### Prerequisites
-- Docker & Docker Compose installed.
+
+- Docker & Docker Compose
 
 ### Deploy
 
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/your-repo/leak-monitor.git
-   cd leak-monitor
-   ```
+**1. Clone the repository**
 
-2. **Configure Environment**
-   Copy and edit the example config:
-   ```bash
-   cp .env.example .env
-   # Edit .env with your DB credentials, API keys, etc.
-   ```
+```bash
+git clone https://github.com/canc3s/leak-monitor.git
+cd leak-monitor
+```
 
-3. **Launch**
-   ```bash
-   docker-compose up -d
-   ```
+**2. Configure environment**
 
-Access the console at `http://localhost:3000`. API Documentation is available at `http://localhost:8000/docs`.
+```bash
+cp .env.example .env
+# Edit .env — at minimum set your database password
+```
+
+**3. Start all services**
+
+```bash
+docker-compose up -d
+```
+
+Once running:
+
+- Dashboard: `http://localhost`
+- Backend API docs: `http://localhost:8000/docs`
+
+### Local Development
+
+<details>
+<summary>Backend (Python / FastAPI)</summary>
+
+```bash
+cd backend
+pip install -r requirements.txt
+# Ensure MySQL is running on localhost:3306 and schema.sql has been applied
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+</details>
+
+<details>
+<summary>Frontend (React / Vite)</summary>
+
+```bash
+cd frontend
+npm install
+npm run dev   # Dev server on http://localhost:5173, proxied to :8000
+```
+
+</details>
 
 ---
 
-## 🔧 Configuration Guide
+## Configuration
 
-### Adding Rules
-Navigate to the **Rules** page. Import Gitleaks presets or define your own custom YAML rules.
+### Initialize the Database
 
-### Configuring GitHub Tokens
-Go to **Settings** and add your GitHub Personal Access Tokens. The system automatically rotates tokens based on `X-RateLimit-Remaining` to ensure uninterrupted scanning.
+Apply the schema to your MySQL instance:
 
-### Setting up Alerts
-Go to **Alerts** and configure your Webhook URL. Custom **JSON Payloads** are fully supported:
+```bash
+mysql -u root -p leak_monitor < schema.sql
+```
+
+On first backend startup, built-in rules are automatically seeded from `backend/gitleaks.toml`.
+
+### Add GitHub Tokens
+
+Go to **Settings → GitHub** and add Personal Access Tokens. Adding multiple tokens enables automatic rotation when the rate limit is reached.
+
+### Set Up Telegram Monitoring
+
+1. Obtain your API ID and API Hash from [my.telegram.org](https://my.telegram.org)
+2. Fill in the credentials under **Settings → Telegram**
+3. Run the authentication script to create a session file:
+
+```bash
+cd backend
+python auth_telegram.py
+```
+
+### Configure Alerts
+
+Open the **Alerts** page to create alert rules. Payload templates use Jinja2 syntax:
+
 ```json
 {
-  "text": "⚠️ **High Severity Leak Detected**\n**Rule**: {{ finding.rule_id }}\n**Source**: {{ finding.url }}"
+  "text": "⚠️ **{{ finding.severity | upper }} Leak Detected**\n**Rule**: {{ finding.rule_id }}\n**Source**: {{ finding.source }}\n**URL**: {{ finding.url }}"
 }
 ```
 
 ---
 
-## 🤝 Contribution
+## Project Structure
 
-PRs and Issues are welcome! Let's build a safer digital world together.
+```
+leak-monitor/
+├── backend/
+│   ├── app/
+│   │   ├── api/endpoints/    # REST API routes
+│   │   ├── core/             # Config & global state
+│   │   ├── db/               # ORM models & CRUD
+│   │   ├── engine/           # Monitor manager, rule engine, alert dispatcher
+│   │   ├── models/           # SQLAlchemy models
+│   │   ├── monitors/         # Per-platform monitor implementations
+│   │   ├── schemas/          # Pydantic request/response schemas
+│   │   └── validators/       # Credential validators
+│   ├── gitleaks.toml         # Built-in rule set
+│   ├── scripts/              # Utility scripts
+│   └── requirements.txt
+├── frontend/
+│   └── src/
+│       ├── components/       # Shared components
+│       ├── pages/            # Page components
+│       └── i18n/             # Internationalization
+├── schema.sql                # Database initialization script
+├── docker-compose.yml
+└── .env.example
+```
 
 ---
 
-<p align="center">Made with ❤️ by the Security Team</p>
+## Contributing
+
+PRs and Issues are welcome!
+
+1. Fork this repository
+2. Create a feature branch: `git checkout -b feat/your-feature`
+3. Commit your changes: `git commit -m 'feat: add your feature'`
+4. Push the branch: `git push origin feat/your-feature`
+5. Open a Pull Request
+
+---
+
+## License
+
+[MIT](./LICENSE) © 2025 canc3s
